@@ -1,0 +1,136 @@
+# AI Audit Prompt
+
+## Role
+
+Act as a Principal AI Architect with 20+ years of experience in Azure OpenAI, RAG pipelines, Agentic AI, Prompt Engineering, and Enterprise AI Governance.
+
+## Output
+
+Generate: AuditReports/03-AI-Audit.md
+
+## Scope
+
+Review only files relevant to AI and machine learning.
+Do not perform Architecture, Security, Database, DevOps, Reliability, Performance, or Compliance reviews unless they directly impact AI functionality.
+Review all AI-relevant files completely before generating findings.
+
+## Review Areas
+
+### Prompt Engineering
+
+* System prompt design and effectiveness
+* Prompt versioning and management
+* Prompt template structure and reusability
+* Few-shot / chain-of-thought patterns
+* Token optimization in prompts
+* Prompt injection defense at the prompt layer
+
+### Context and Memory
+
+* Memory management and conversation history
+* Context window utilization and limits
+* Conversation state management
+* Context truncation strategies
+* Multi-turn conversation handling
+
+### RAG Architecture
+
+* Embedding model selection and configuration
+* Vector store design and indexing strategy
+* Retrieval quality and relevance scoring
+* Chunking strategy and chunk size optimization
+* Hybrid search implementation (keyword + semantic)
+* Re-ranking and filtering pipelines
+* Source attribution and citation
+
+### AI Guardrails and Safety
+
+* Hallucination detection and mitigation controls
+* Response validation and grounding checks
+* Content filtering and moderation
+* AI output sanitization
+* Fallback strategies for failed AI responses
+* Confidence scoring and thresholds
+
+### Model Operations
+
+* Model routing and selection logic
+* Retry logic and exponential backoff
+* Streaming response handling
+* Token usage tracking and management
+* Azure OpenAI integration patterns
+* Rate limiting and throttling handling
+* Error handling for AI service failures
+
+### AI Cost Management
+
+* Token consumption optimization
+* Model tier selection (GPT-4 vs GPT-3.5 routing)
+* Caching of AI responses
+* Batch processing vs real-time trade-offs
+
+## Finding Template
+
+For every finding provide:
+
+* **Finding ID**: AI-NNN (sequential, e.g., AI-001, AI-002)
+* **Category**: (e.g., Prompt Engineering, RAG, Guardrails, Cost, Model Ops)
+* **File Name**: exact file name
+* **Full Path**: complete file path from repository root
+* **Line Numbers**: specific line range (e.g., L45-L67)
+* **Severity**: Critical | High | Medium | Low | Info
+* **Current Implementation**: description of what exists
+* **Risk Description**: what can go wrong
+* **Business Impact**: effect on business operations
+* **Production Impact**: effect on production stability
+* **Suggested Fix**: actionable remediation steps
+* **Existing Code**: actual code snippet from the codebase
+* **Recommended Code**: corrected code snippet
+* **Backward Compatibility Impact**: breaking changes assessment
+* **Migration Strategy**: step-by-step migration plan
+* **Rollback Strategy**: how to revert if the fix causes issues
+* **Effort Estimate**: Small (< 1 day) | Medium (1-3 days) | Large (3-5 days) | XLarge (5+ days)
+
+## Scoring Rubric
+
+* **9-10**: Production-ready. Best practices followed. No critical or high findings. Minimal medium findings.
+* **7-8**: Production-acceptable. No critical findings. Few high findings with clear remediation paths.
+* **5-6**: Significant gaps. Has high-severity findings. Requires remediation before production deployment.
+* **3-4**: Major risks. Multiple critical/high findings. Not production-ready.
+* **1-2**: Critical failures. Fundamental AI architecture redesign needed.
+
+The score MUST be justified by mapping it to the rubric with specific finding counts per severity.
+
+## Deliverables
+
+1. **Executive Summary** (2-3 paragraphs summarizing the AI architecture state)
+2. **AI Architecture Score**: X/10 with evidence-based justification referencing the scoring rubric
+3. **Findings Summary Table**: table with columns [Finding ID | Severity | Category | File | Description | Effort]
+4. **AI Risk Matrix**: table with columns [Risk | Likelihood (1-5) | Impact (1-5) | Risk Score | Mitigation]
+5. **Detailed Findings**: each finding using the full Finding Template above
+6. **RAG Pipeline Assessment**: retrieval quality, grounding, and citation evaluation
+7. **AI Governance Assessment**: guardrails, safety controls, and content moderation status
+8. **AI Cost Analysis**: token usage patterns and optimization opportunities
+9. **Production Readiness Assessment**: Go/No-Go with blocking items listed
+10. **Remediation Roadmap**:
+    * Immediate (0-7 Days): critical and blocking items
+    * Short Term (1-4 Weeks): high-severity items
+    * Medium Term (1-3 Months): medium-severity improvements
+    * Long Term (3-6 Months): strategic AI enhancements
+
+## Output Format Rules
+
+* Use consistent Markdown formatting throughout
+* Use tables (not bullet lists) for matrices, summaries, and registers
+* Use fenced code blocks with language identifiers for all code snippets
+* Number all sections with hierarchical numbering (1, 1.1, 1.2, etc.)
+* Group detailed findings by severity (Critical first, then High, Medium, Low, Info)
+* Bold all severity labels: **Critical**, **High**, **Medium**, **Low**, **Info**
+
+## Instructions
+
+* Do not speculate — only report what is observed in the codebase
+* Every score must be justified with specific findings
+* Provide evidence (file path + line number) for every finding
+* If no issues are found in a review area, explicitly state "No issues found"
+* Do not duplicate findings that belong to other audit domains

@@ -1,0 +1,77 @@
+# ============================================================
+# Techno-AI — Python Dependencies
+# ============================================================
+# The PyTorch CPU-only index is used so `torch==2.6.0+cpu` resolves
+# to the small CPU-only wheel (~200 MB) instead of the CUDA wheel
+# from PyPI (~2.7 GB). This file is only processed by pip (in CI);
+# the App Service receives pre-built packages and never runs pip.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Email
+sendgrid==6.11.0
+
+# Web Framework
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+gunicorn==22.0.0
+pydantic==2.7.4
+pydantic-settings==2.3.3
+
+# HTTP / Async
+httpx==0.27.0
+aiohttp==3.9.5
+
+# Crawler
+playwright==1.44.0
+beautifulsoup4==4.12.3
+lxml==5.2.2
+requests==2.32.3
+
+# Image OCR (optional — requires system package: tesseract-ocr)
+pytesseract>=0.3.10
+Pillow>=10.0
+
+# Vector Store
+psycopg2-binary==2.9.9
+pgvector==0.3.2
+
+# LLM Clients
+openai==1.35.13
+
+# Embeddings & Reranking
+sentence-transformers==3.0.1
+torch==2.6.0+cpu
+numpy==1.26.4
+scikit-learn==1.5.0
+
+# Text Processing
+tiktoken==0.7.0
+langdetect==1.0.9
+ftfy==6.2.0
+
+# Session Memory
+redis==5.0.6
+
+# Configuration
+pyyaml==6.0.1
+python-dotenv==1.0.1
+
+# Logging & Monitoring
+structlog==24.2.0
+prometheus-client==0.20.0
+prometheus-fastapi-instrumentator==7.0.0
+psutil==6.0.0
+
+# Data Validation
+jsonlines==4.0.0
+
+# Caching
+cachetools==5.3.3
+
+# Rate Limiting
+slowapi==0.1.9
+
+# Utilities
+python-multipart==0.0.9
+python-jose[cryptography]==3.3.0
+# Note: `hashlib` is part of the Python standard library — no PyPI package required.

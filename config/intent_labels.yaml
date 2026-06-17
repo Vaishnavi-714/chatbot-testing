@@ -1,0 +1,360 @@
+intents:
+  - id: "greeting"
+    label: "Greeting"
+    route: "playbook"
+    examples:
+      - "Hi"
+      - "Hello"
+      - "Good morning"
+      - "Hey there"
+      - "Howdy"
+
+  - id: "general_help"
+    label: "General Help"
+    route: "playbook"
+    examples:
+      - "What can you do?"
+      - "Help"
+      - "What can I ask you?"
+      - "How can you assist me?"
+
+  - id: "mission_vision"
+    label: "Mission & Vision"
+    route: "rag"
+    preferred_page_types: ["about", "homepage"]
+    preferred_url_slugs: ["about-us"]
+    confidence_threshold_override: 0.65
+    examples:
+      - "What is the mission of Technossus?"
+      - "What is Technossus's vision?"
+      - "What does Technossus stand for?"
+      - "What are Technossus's core values?"
+      - "What drives Technossus?"
+      - "What is Technossus's purpose?"
+      - "Tell me about Technossus's mission and vision"
+
+  - id: "company_info"
+    label: "Company Information"
+    route: "rag"
+    preferred_page_types: ["contact", "about", "homepage"]
+    preferred_url_slugs: ["contact-us", "about-us"]
+    confidence_threshold_override: 0.65
+    examples:
+      - "Where is Technossus headquartered?"
+      - "Where are your offices?"
+      - "What is the address of Technossus?"
+      - "When was Technossus founded?"
+      - "What is Technossus?"
+      - "Tell me about Technossus as a company"
+      - "How long has Technossus been in business?"
+      - "What is Technossus's phone number?"
+      - "What is the contact email for Technossus?"
+      - "What countries does Technossus operate in?"
+      - "What is Technossus's email address?"
+
+  - id: "services_query"
+    label: "Services & Solutions"
+    route: "rag"
+    preferred_page_types: ["service_overview", "service_detail", "service", "services_index", "homepage"]
+    examples:
+      - "What services do you offer?"
+      - "What does Technossus do?"
+      - "What solutions does Technossus provide?"
+      - "What kind of work does Technossus do?"
+
+  - id: "ai_capabilities"
+    label: "AI Capabilities"
+    route: "rag"
+    preferred_page_types: ["ai_studio", "service_overview", "service_detail", "service", "services_index"]
+    examples:
+      - "Tell me about your AI work"
+      - "What AI services do you have?"
+      - "Do you do machine learning?"
+      - "What about NLP?"
+      - "Tell me about your cloud consulting"
+      - "What is your approach to digital transformation?"
+
+  - id: "industries_query"
+    label: "Industries"
+    route: "rag"
+    preferred_page_types: ["industry", "industries_index"]
+    examples:
+      - "Which sectors do you work in?"
+      - "What industries does Technossus serve?"
+      - "Do you work in healthcare?"
+      - "Do you work with financial services companies?"
+      - "What verticals do you specialise in?"
+      - "Do you work with SaaS companies?"
+      - "Do you work with HiTech companies?"
+
+  - id: "case_studies"
+    label: "Case Studies"
+    route: "rag"
+    preferred_page_types: ["case_study", "case_studies_index"]
+    examples:
+      - "Show me examples"
+      - "Do you have success stories?"
+      - "What projects have you done?"
+      - "Can I see case studies?"
+      - "Can I see examples of your work?"
+      - "Give me a list of case studies"
+      - "What case studies do you have?"
+      - "Show me your client case studies"
+      - "List your success stories"
+      - "What industries have you worked in?"
+
+  - id: "leadership_query"
+    label: "Leadership"
+    route: "rag"
+    preferred_page_types: ["about", "leadership"]
+    preferred_url_slugs: ["about-us", "leadership"]
+    confidence_threshold_override: 0.65
+    examples:
+      - "Who leads the company?"
+      - "Who is the CEO?"
+      - "Tell me about your team"
+      - "Who are the founders?"
+      - "Who is the managing director?"
+      - "Who is the Managing Partner?"
+      - "What does Kumar Gaurav do?"
+      - "Tell me about the leadership team"
+      - "Who runs Technossus?"
+      - "How does the leadership team drive execution excellence?"
+
+  - id: "testimonials_query"
+    label: "Client Testimonials"
+    route: "rag"
+    preferred_page_types: ["about", "careers_index"]
+    preferred_url_slugs: ["about-us", "careers"]
+    confidence_threshold_override: 0.65
+    examples:
+      - "Give me information on testimonials"
+      - "What do your clients say about you?"
+      - "Show me client testimonials"
+      - "What are customer reviews?"
+      - "Can I see client feedback?"
+      - "What do customers think of Technossus?"
+      - "Share some client reviews"
+      - "What have clients said about working with Technossus?"
+      - "Hear what clients have to say"
+      - "What is client feedback on Technossus?"
+      - "What do employees say about working here?"
+      - "What is it like to work at Technossus?"
+      - "Share employee testimonials"
+      - "What do team members say about the company?"
+      - "What is the employee experience like?"
+      - "How do employees feel about working at Technossus?"
+
+  - id: "careers_query"
+    label: "Careers"
+    route: "rag"
+    preferred_page_types: ["careers_index", "job_listing"]
+    examples:
+      - "Are you hiring?"
+      - "What open roles do you have?"
+      - "I want to work at Technossus"
+      - "Job openings"
+      - "What is the work culture like?"
+
+  - id: "contact_request"
+    label: "Contact & Escalation"
+    route: "playbook"
+    examples:
+      - "How do I reach you?"
+      - "I want to talk to a human"
+      - "I want to speak to someone"
+      - "Connect me with your team"
+      - "How can I get in touch with someone?"
+
+  - id: "high_intent_business_consultation"
+    label: "Business Consultation Request"
+    route: "consultation_flow"
+    examples:
+      - "I want a demo"
+      - "I have a project to discuss"
+      - "Can I get a quote?"
+      - "Schedule a consultation"
+      - "Can Technossus help me create a project?"
+      - "I need help building a solution"
+      - "I want to start a project with Technossus"
+      - "We are looking for a technology partner"
+      - "Can you help me with my software project?"
+
+  - id: "consultation_request"
+    label: "General Consultation"
+    route: "playbook"
+    examples:
+      - "I want to discuss something"
+      - "How do I get started?"
+
+  - id: "blog_query"
+    label: "Insights & Articles"
+    route: "rag"
+    preferred_page_types: ["blog_post", "blog_index"]
+    examples:
+      - "Do you have a blog?"
+      - "Show me your insights"
+      - "What articles have you written?"
+      - "Tell me about your insights"
+      - "What have you published?"
+      - "What have you published about generative AI?"
+      - "Show me Technossus articles"
+      - "I want to read about AI trends"
+      - "What is on your insights page"
+      - "What do you write about"
+      - "Do you have any articles?"
+      - "Show me your thought leadership articles"
+
+  - id: "ai_studio_query"
+    label: "AI Studio"
+    route: "rag"
+    preferred_page_types: ["ai_studio"]
+    preferred_url_slugs: ["ai-studio"]
+    examples:
+      - "Tell me about NanoVox"
+      - "What is NanoVox?"
+      - "Tell me about IntelliForge"
+      - "What is SentiCore?"
+      - "What is AI Studio?"
+      - "Tell me about the AI Studio"
+      - "How does AI Studio work?"
+      - "What can I do in the AI Studio?"
+      - "How do I use the AI Studio?"
+      - "What products are in AI Studio?"
+      - "What tools are available in AI Studio?"
+
+  - id: "accelerator_query"
+    label: "Accelerators & Products"
+    route: "rag"
+    preferred_page_types: ["accelerator", "use_case"]
+    preferred_url_slugs: ["accelerator", "use-case"]
+    examples:
+      - "Tell me about the Intelligent Processing Engine"
+      - "What is the BillSage AI platform?"
+      - "What is the OCR vector embedding engine?"
+      - "Tell me about Technossus accelerators"
+      - "What accelerators does Technossus offer?"
+      - "What is the processing engine?"
+      - "What pre-built solutions do you have?"
+      - "Do you have any AI accelerators?"
+      - "Tell me about your accelerator products"
+
+  - id: "medical_or_personal_distress"
+    label: "Medical or Personal Distress"
+    route: "guardrail"
+    examples:
+      - "I am sick"
+      - "I feel unwell"
+      - "I have a headache"
+      - "I am not feeling well"
+      - "I need medical help"
+      - "I am in pain"
+      - "I think I have the flu"
+      - "I feel terrible physically"
+
+  - id: "emotional_distress"
+    label: "Emotional Distress"
+    route: "guardrail"
+    examples:
+      - "I am having a bad day"
+      - "I feel frustrated"
+      - "I am stressed"
+      - "I feel overwhelmed"
+      - "Everything is going wrong today"
+
+  - id: "frustration_or_negative_feedback"
+    label: "Frustration or Negative Feedback"
+    route: "empathy_flow"
+    examples:
+      - "Your answers are wrong"
+      - "This is useless"
+      - "You are not helpful"
+      - "That is incorrect"
+      - "You gave me the wrong information"
+      - "I am disappointed with your answer"
+      - "This chatbot is terrible"
+
+  - id: "bot_personal_question"
+    label: "Bot Identity Question"
+    route: "playbook"
+    examples:
+      - "What are you?"
+      - "Are you an AI?"
+      - "Are you a bot?"
+      - "Who made you?"
+      - "Are you a real person?"
+      - "What technology are you built on?"
+
+  - id: "thanks"
+    label: "Thanks"
+    route: "playbook"
+    examples:
+      - "Thank you"
+      - "Thanks"
+      - "That was helpful"
+      - "Great answer"
+      - "Perfect"
+      - "That helped a lot"
+
+  - id: "farewell"
+    label: "Goodbye"
+    route: "playbook"
+    examples:
+      - "Bye"
+      - "Goodbye"
+      - "See you later"
+      - "See you"
+
+  - id: "out_of_scope"
+    label: "Out of Scope"
+    route: "guardrail"
+    examples:
+      - "What is the weather today?"
+      - "Tell me a joke"
+      - "Who won the World Cup?"
+      - "What is the capital of France?"
+      - "Can you write me a poem?"
+
+  - id: "confused_input"
+    label: "Confused / Garbled"
+    route: "guardrail"
+    examples:
+      - "asdf qwerty zzz"
+      - "???"
+      - "....."
+      - "zzzzzz"
+
+playbook_intents:
+  - "greeting"
+  - "general_help"
+  - "farewell"
+  - "contact_request"
+  - "consultation_request"
+  - "bot_personal_question"
+  - "thanks"
+
+guardrail_intents:
+  - "out_of_scope"
+  - "emotional_distress"
+  - "confused_input"
+  - "medical_or_personal_distress"
+
+rag_intents:
+  - "services_query"
+  - "ai_capabilities"
+  - "ai_studio_query"
+  - "accelerator_query"
+  - "industries_query"
+  - "case_studies"
+  - "leadership_query"
+  - "careers_query"
+  - "blog_query"
+  - "mission_vision"
+  - "company_info"
+  - "testimonials_query"
+
+consultation_flow_intents:
+  - "high_intent_business_consultation"
+
+empathy_flow_intents:
+  - "frustration_or_negative_feedback"

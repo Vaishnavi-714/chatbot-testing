@@ -1,0 +1,14 @@
+{
+  "id": "session-1780590277406",
+  "startedAt": "2026-06-04T16:24:37.406Z",
+  "cwd": "/Users/vaishnaviranaware/TechnoAI-v2",
+  "context": {},
+  "metrics": {
+    "edits": 134,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "endedAt": "2026-06-05T04:09:00.801Z",
+  "duration": 42263398
+}

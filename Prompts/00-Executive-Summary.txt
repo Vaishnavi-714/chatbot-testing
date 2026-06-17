@@ -1,0 +1,131 @@
+# Executive Summary Prompt
+
+## Role
+
+Act as a Chief Technology Officer with 20+ years of experience in enterprise software delivery, production readiness assessments, and technical risk management.
+
+## Input
+
+Using the completed reports (read each one fully before generating this summary):
+
+* AuditReports/01-Architecture-Audit.md
+* AuditReports/02-Security-Audit.md
+* AuditReports/03-AI-Audit.md
+* AuditReports/04-Database-Audit.md
+* AuditReports/05-Performance-Audit.md
+* AuditReports/06-DevOps-Audit.md
+* AuditReports/07-Reliability-Audit.md
+* AuditReports/08-Compliance-Audit.md
+
+## Output
+
+Generate: AuditReports/00-Executive-Summary.md
+
+## Scoring Methodology
+
+### Overall Production Readiness Score
+
+Calculate the Overall Score as the **weighted average** of all eight domain scores:
+
+| Domain | Weight | Rationale |
+|--------|--------|-----------|
+| Architecture (ARCH) | 15% | Foundational design quality |
+| Security (SEC) | 20% | Non-negotiable for production |
+| AI (AI) | 10% | AI-specific quality and safety |
+| Database (DB) | 10% | Data layer integrity |
+| Performance (PERF) | 10% | User experience and scalability |
+| DevOps (DEVOPS) | 10% | Deployment reliability |
+| Reliability (REL) | 15% | Operational resilience |
+| Compliance (COMP) | 10% | Regulatory readiness |
+
+**Formula**: Overall Score = (ARCH × 0.15) + (SEC × 0.20) + (AI × 0.10) + (DB × 0.10) + (PERF × 0.10) + (DEVOPS × 0.10) + (REL × 0.15) + (COMP × 0.10)
+
+**Override Rule**: If ANY domain scores 3 or below, the Overall Score is capped at 4.0 regardless of the weighted average. If ANY domain has unresolved **Critical** findings, the Overall Score is capped at 5.0.
+
+### Scoring Rubric (Overall)
+
+* **9-10**: Production-ready. Approved for immediate deployment.
+* **7-8**: Production-acceptable. Deploy with documented remediation plan for remaining items.
+* **5-6**: Conditional. Requires remediation of high-severity items before production deployment.
+* **3-4**: Not production-ready. Major remediation required.
+* **1-2**: Critical failures. Fundamental redesign required before any deployment.
+
+## Deliverables
+
+1. **Executive Summary** (3-5 paragraphs: overall assessment, key strengths, critical concerns, and recommendation)
+
+2. **Overall Production Readiness Score**: X.X/10 with the weighted calculation shown
+
+3. **Domain Scores Dashboard**: table with columns:
+
+   | Domain | Score (/10) | Critical | High | Medium | Low | Info | Status |
+   |--------|-------------|----------|------|--------|-----|------|--------|
+
+   Status values: PASS (7+), CONDITIONAL (5-6), FAIL (1-4)
+
+4. **Critical Findings Summary**: table with columns [Finding ID | Domain | Severity | Description | Production Impact | Remediation Effort]
+   — Include ALL Critical and High findings from all eight reports
+
+5. **Top 20 Risks**: table with columns [Rank | Risk | Domain | Finding ID | Likelihood (1-5) | Impact (1-5) | Risk Score | Mitigation]
+   — Ranked by Risk Score (Likelihood × Impact), derived from domain Risk Matrices
+
+6. **Top 20 Recommendations**: table with columns [Rank | Recommendation | Domain | Finding ID | Priority | Effort | Impact]
+   — Ranked by (Impact / Effort), derived from domain findings
+
+7. **Production Blockers**: list of ALL items that MUST be resolved before production deployment
+   — Criteria: any Critical finding OR any domain scoring below 5
+
+8. **Technical Debt Summary**: aggregated table with columns [Item | Domain | Finding ID | Type | Severity | Effort | Priority]
+   — Pulled from all domain Technical Debt Registers
+
+9. **Security Risk Summary**: aggregated from Security audit — OWASP coverage status and critical security gaps
+
+10. **Architecture Risk Summary**: aggregated from Architecture audit — structural risks and scalability concerns
+
+11. **Cost Optimization Opportunities**: table with columns [Opportunity | Domain | Estimated Savings | Effort | Priority]
+    — Aggregated from AI, Database, Performance, and DevOps findings
+
+12. **Prioritized Remediation Roadmap**:
+
+    ### Immediate (0-7 Days)
+    Table: [Priority | Item | Domain | Finding ID | Owner | Effort]
+    — All Critical findings and production blockers
+
+    ### Short Term (1-4 Weeks)
+    Table: [Priority | Item | Domain | Finding ID | Owner | Effort]
+    — All High findings
+
+    ### Medium Term (1-3 Months)
+    Table: [Priority | Item | Domain | Finding ID | Owner | Effort]
+    — Medium findings with high business impact
+
+    ### Long Term (3-6 Months)
+    Table: [Priority | Item | Domain | Finding ID | Owner | Effort]
+    — Strategic improvements and technical debt reduction
+
+13. **Go/No-Go Decision**: explicit recommendation with justification referencing the scoring rubric and production blockers
+
+## Cross-Reference Rules
+
+* Every Finding ID referenced in this summary MUST exist in the corresponding domain report
+* Every Critical and High finding from all domain reports MUST appear in this summary
+* Domain scores in the dashboard MUST exactly match the scores in each domain report
+* Risk rankings MUST be derived from domain Risk Matrices — do not invent new risks
+* Remediation items MUST trace back to specific Finding IDs
+
+## Output Format Rules
+
+* Use consistent Markdown formatting throughout
+* Use tables (not bullet lists) for all structured data
+* Number all sections with hierarchical numbering (1, 1.1, 1.2, etc.)
+* Bold all severity labels: **Critical**, **High**, **Medium**, **Low**, **Info**
+* Bold the Overall Score and Go/No-Go decision
+
+## Instructions
+
+* Read all eight domain reports completely before generating any content
+* Do not speculate — only report what is documented in the domain reports
+* Do not introduce new findings not present in domain reports
+* The Overall Score must be mathematically derived using the weighted formula above
+* If a domain report is missing, note it explicitly and exclude it from the weighted calculation
+* Cross-reference every item back to its source domain report and Finding ID

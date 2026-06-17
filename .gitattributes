@@ -1,0 +1,2 @@
+# Force LF line endings for shell scripts (avoid CRLF on Linux App Service)
+*.sh text eol=lf

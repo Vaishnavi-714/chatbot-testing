@@ -1,0 +1,14 @@
+{
+  "id": "session-1781089670896",
+  "startedAt": "2026-06-10T11:07:50.896Z",
+  "cwd": "/Users/vaishnaviranaware/Technossus-Chatbot-backend-deployed/Technossus-WebsiteV2-API1.0",
+  "context": {},
+  "metrics": {
+    "edits": 33,
+    "commands": 0,
+    "tasks": 0,
+    "errors": 0
+  },
+  "endedAt": "2026-06-10T13:17:07.324Z",
+  "duration": 7756431
+}

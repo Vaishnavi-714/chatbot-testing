@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Techno-AI Chatbot API — Azure App Service Deployment Guide</title>
+
+<!-- Syntax highlighting -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/styles/github.min.css" />
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/yaml.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/bash.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/json.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.9.0/build/languages/powershell.min.js"></script>
+
+<!-- Mermaid diagrams -->
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+</script>
+
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-soft: #f7f9fc;
+    --fg: #1f2933;
+    --fg-soft: #4a5568;
+    --primary: #0078d4;
+    --primary-dark: #005a9e;
+    --accent: #00bcf2;
+    --success: #107c10;
+    --warning: #b97200;
+    --danger: #a4262c;
+    --info: #0078d4;
+    --code-bg: #f3f4f6;
+    --border: #e1e4e8;
+    --shadow: 0 1px 3px rgba(0,0,0,.08);
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--fg);
+    background: var(--bg);
+    line-height: 1.65;
+    font-size: 16px;
+  }
+
+  /* ---------- Layout ---------- */
+  .layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+  aside.toc {
+    background: var(--bg-soft);
+    border-right: 1px solid var(--border);
+    padding: 24px 18px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  aside.toc h2 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--fg-soft);
+  }
+  aside.toc ol { list-style: none; padding-left: 0; margin: 0; counter-reset: section; }
+  aside.toc ol li { margin: 4px 0; counter-increment: section; }
+  aside.toc ol li a {
+    display: block;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--fg);
+    text-decoration: none;
+    font-size: 14px;
+  }
+  aside.toc ol li a::before { content: counter(section) ". "; color: var(--fg-soft); }
+  aside.toc ol li a:hover { background: #e8eef5; color: var(--primary-dark); }
+
+  main { padding: 40px 56px 80px; max-width: 1100px; }
+  header.hero {
+    border-bottom: 3px solid var(--primary);
+    padding-bottom: 20px;
+    margin-bottom: 32px;
+  }
+  header.hero .eyebrow {
+    color: var(--primary);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+  }
+  header.hero h1 { margin: 6px 0 8px; font-size: 34px; line-height: 1.2; }
+  header.hero .meta { color: var(--fg-soft); font-size: 14px; }
+  header.hero .meta strong { color: var(--fg); }
+
+  h2 {
+    margin-top: 56px;
+    padding-top: 8px;
+    font-size: 26px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  h3 { margin-top: 32px; font-size: 20px; }
+  h4 { margin-top: 24px; font-size: 16px; color: var(--fg-soft); text-transform: uppercase; letter-spacing: .4px; }
+
+  p, ul, ol { color: var(--fg); }
+  a { color: var(--primary-dark); }
+  a:hover { color: var(--primary); }
+
+  code {
+    font-family: var(--mono);
+    background: var(--code-bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.92em;
+  }
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13.5px;
+    line-height: 1.5;
+  }
+  pre code { background: transparent; padding: 0; font-size: inherit; }
+
+  /* ---------- Tables ---------- */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0 24px;
+    background: #fff;
+    box-shadow: var(--shadow);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  th, td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    font-size: 14.5px;
+  }
+  th { background: var(--bg-soft); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+
+  /* ---------- Callouts ---------- */
+  .callout {
+    border-left: 4px solid var(--info);
+    background: #f0f7ff;
+    padding: 14px 18px;
+    margin: 18px 0;
+    border-radius: 6px;
+  }
+  .callout.tip      { border-color: var(--success); background: #effaf0; }
+  .callout.warning  { border-color: var(--warning); background: #fff8ec; }
+  .callout.danger   { border-color: var(--danger);  background: #fdecee; }
+  .callout .label {
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: .5px;
+    color: var(--info);
+    margin-right: 6px;
+  }
+  .callout.tip .label     { color: var(--success); }
+  .callout.warning .label { color: var(--warning); }
+  .callout.danger .label  { color: var(--danger); }
+
+  /* ---------- Screenshot placeholders ---------- */
+  figure.shot {
+    margin: 22px 0;
+    border: 2px dashed #b4c0cc;
+    border-radius: 8px;
+    background: #fafbfc;
+    padding: 20px;
+    text-align: center;
+  }
+  figure.shot .badge {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  figure.shot .ph {
+    margin: 14px auto 8px;
+    height: 180px;
+    background: linear-gradient(135deg, #e8eef5 25%, #dde6f0 25%, #dde6f0 50%, #e8eef5 50%, #e8eef5 75%, #dde6f0 75%);
+    background-size: 24px 24px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--fg-soft);
+    font-size: 13px;
+  }
+  figure.shot figcaption {
+    text-align: left;
+    font-size: 14px;
+    color: var(--fg-soft);
+    margin-top: 8px;
+  }
+  figure.shot figcaption strong { color: var(--fg); }
+
+  /* ---------- Step badges ---------- */
+  .step {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    line-height: 26px;
+    text-align: center;
+    font-weight: 700;
+    margin-right: 8px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  /* ---------- Mermaid container ---------- */
+  .mermaid {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin: 18px 0;
+    text-align: center;
+  }
+
+  /* ---------- Print ---------- */
+  @media print {
+    .layout { grid-template-columns: 1fr; }
+    aside.toc { display: none; }
+    main { padding: 0; }
+    pre, table, figure.shot { page-break-inside: avoid; }
+    h2 { page-break-before: always; }
+  }
+
+  /* ---------- Small screens ---------- */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside.toc { position: relative; height: auto; }
+    main { padding: 20px; }
+  }
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#overview">Overview &amp; Architecture</a></li>
+    <li><a href="#prereqs">Prerequisites</a></li>
+    <li><a href="#azure-resources">Azure Resources</a></li>
+    <li><a href="#devops-project">Azure DevOps Project Setup</a></li>
+    <li><a href="#service-connections">Service Connections</a></li>
+    <li><a href="#variable-groups">Variable Groups &amp; Secrets</a></li>
+    <li><a href="#app-service-config">App Service Configuration</a></li>
+    <li><a href="#ci-pipeline">CI Pipeline</a></li>
+    <li><a href="#artifact">Build &amp; Artifact Publishing</a></li>
+    <li><a href="#cd-pipeline">CD Pipeline</a></li>
+    <li><a href="#environments">Environments &amp; Approvals</a></li>
+    <li><a href="#app-settings">Environment Variables &amp; App Settings</a></li>
+    <li><a href="#validate">Validation &amp; Testing</a></li>
+    <li><a href="#rollback">Rollback Strategy</a></li>
+    <li><a href="#troubleshoot">Troubleshooting</a></li>
+    <li><a href="#security">Security &amp; Best Practices</a></li>
+    <li><a href="#appendix">Appendix — Full YAML</a></li>
+  </ol>
+</aside>
+
+<main>
+
+<header class="hero">
+  <div class="eyebrow">Deployment Guide</div>
+  <h1>Techno-AI Chatbot API — Azure App Service CI/CD</h1>
+  <div class="meta">
+    Audience: <strong>Engineers new to DevOps</strong> &nbsp;·&nbsp;
+    Platform: <strong>Azure DevOps Pipelines → Azure App Service (Linux, Python 3.11)</strong> &nbsp;·&nbsp;
+    Target App: <strong>technossus-website-bot-api</strong>
+  </div>
+</header>
+
+<!-- =========================================================== -->
+<h2 id="overview">1. Overview &amp; Architecture</h2>
+<p>
+  The Techno-AI Chatbot API is a Python <strong>FastAPI</strong> application backed by
+  PostgreSQL/pgvector, Redis, and Azure OpenAI. We deploy it directly to an
+  <strong>Azure App Service</strong> (Linux, Python 3.11 runtime) — <em>not</em> as a Docker image.
+  The pipelines are defined in Azure DevOps YAML and live in this repository:
+</p>
+<ul>
+  <li><code>azure-pipelines-ci.yml</code> — lint, test, package zip</li>
+  <li><code>azure-pipelines-cd.yml</code> — deploy to the non-production staging App Service</li>
+</ul>
+
+<div class="mermaid">
+flowchart LR
+  Dev[Developer push / PR] --> CI[CI Pipeline]
+  CI --> Lint[Ruff lint]
+  CI --> Test[Pytest + coverage]
+  CI --> Pkg[Package zip artifact]
+  Pkg --> Art[(Pipeline artifact: technoai-api.zip)]
+  Art --> CD[CD Pipeline]
+  CD --> S[Staging App Service<br/>auto-deploy on CI success]
+</div>
+
+<div class="callout">
+  <span class="label">Why no Docker?</span>
+  App Service Linux uses an Oryx build system that runs
+  <code>pip install -r requirements.txt</code> on the platform when you deploy with
+  <code>SCM_DO_BUILD_DURING_DEPLOYMENT=1</code>. That means the pipeline only ships your source code as a
+  small zip; the platform handles the Python environment. Result: faster pipelines, smaller artifacts,
+  and one less moving part (no container registry).
+</div>
+
+<!-- =========================================================== -->
+<h2 id="prereqs">2. Prerequisites</h2>
+
+<h3>2.1 Accounts &amp; access</h3>
+<table>
+  <thead><tr><th>What you need</th><th>Why</th><th>How to verify</th></tr></thead>
+  <tbody>
+    <tr><td>An <strong>Azure subscription</strong></td><td>To host App Service, Key Vault, etc.</td><td>portal.azure.com → Subscriptions</td></tr>
+    <tr><td><strong>Contributor</strong> role on the resource group</td><td>Pipeline must create &amp; configure resources</td><td>Resource group → IAM</td></tr>
+    <tr><td><strong>Azure DevOps</strong> organization &amp; project</td><td>Hosts the repo &amp; pipelines</td><td><code>dev.azure.com/technossus/Technossus-WebsiteV2</code></td></tr>
+    <tr><td><strong>Project Administrator</strong> rights in Azure DevOps</td><td>Create service connections, variable groups, environments</td><td>Project Settings → Permissions</td></tr>
+    <tr><td>The Azure DevOps <strong>parallel-jobs grant</strong></td><td>Microsoft-hosted agents are throttled until granted</td><td>Org Settings → Pipelines → Parallel jobs</td></tr>
+  </tbody>
+</table>
+
+<h3>2.2 Local tools (optional but recommended)</h3>
+<table>
+  <thead><tr><th>Tool</th><th>Version</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Git for Windows</td><td>2.40+</td><td>Push code, work on branches</td></tr>
+    <tr><td>Python</td><td>3.11.x</td><td>Run tests locally before pushing</td></tr>
+    <tr><td>Azure CLI</td><td>latest</td><td>Inspect &amp; troubleshoot App Service</td></tr>
+    <tr><td>VS Code</td><td>latest</td><td>Edit YAML pipelines with IntelliSense</td></tr>
+  </tbody>
+</table>
+
+<pre><code class="language-powershell"># Quick check that you can reach Azure from your machine
+az login
+az account show --query "{Subscription:name, Tenant:tenantId}" -o table</code></pre>
+
+<!-- =========================================================== -->
+<h2 id="azure-resources">3. Azure Resources</h2>
+
+<p>Create these resources in the Azure portal <em>once</em>, before running the pipelines.</p>
+
+<h3>3.1 Resource group</h3>
+<ol>
+  <li>Portal → <strong>Resource groups</strong> → <strong>+ Create</strong></li>
+  <li>Name: <code>rg-technoai</code> &nbsp;·&nbsp; Region: <strong>West US 3</strong> (or your standard)</li>
+  <li>Create.</li>
+</ol>
+
+<h3>3.2 App Service Plan</h3>
+<table>
+  <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Resource group</td><td><code>rg-technoai</code></td></tr>
+    <tr><td>Name</td><td><code>asp-technoai-linux</code></td></tr>
+    <tr><td>Operating System</td><td>Linux</td></tr>
+    <tr><td>Region</td><td>same as the resource group</td></tr>
+    <tr><td>Pricing tier</td><td><strong>P1v3</strong> or higher (slots require Standard+; torch/sentence-transformers need RAM)</td></tr>
+  </tbody>
+</table>
+
+<h3>3.3 App Service — production</h3>
+<table>
+  <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Name</td><td><code>technossus-website-bot-api</code></td></tr>
+    <tr><td>Publish</td><td>Code</td></tr>
+    <tr><td>Runtime stack</td><td><strong>Python 3.11</strong></td></tr>
+    <tr><td>Operating System</td><td>Linux</td></tr>
+    <tr><td>App Service Plan</td><td><code>asp-technoai-linux</code></td></tr>
+  </tbody>
+</table>
+
+<h3>3.4 Staging App Service</h3>
+<p>Create a separate App Service for non-production deployments:</p>
+<table>
+  <thead><tr><th>Setting</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Name</td><td><code>technossus-website-bot-api-staging</code></td></tr>
+    <tr><td>Publish</td><td>Code</td></tr>
+    <tr><td>Runtime stack</td><td><strong>Python 3.11</strong></td></tr>
+    <tr><td>Operating System</td><td>Linux</td></tr>
+    <tr><td>App Service Plan</td><td><code>asp-technoai-linux</code></td></tr>
+  </tbody>
+</table>
+<p>The CD pipeline deploys every successful CI build to this App Service automatically.</p>
+
+<h3>3.6 Supporting resources</h3>
+<table>
+  <thead><tr><th>Resource</th><th>Name</th><th>Purpose</th></tr></thead>
+  <tbody>
+    <tr><td>Azure Database for PostgreSQL Flexible Server (with pgvector extension)</td><td><code>psql-technoai</code></td><td>Vector store</td></tr>
+    <tr><td>Azure Cache for Redis</td><td><code>redis-technoai</code></td><td>Session memory</td></tr>
+    <tr><td>Azure Key Vault</td><td><code>kv-technoai</code></td><td>Store API keys, DB passwords</td></tr>
+    <tr><td>Application Insights</td><td><code>appi-technoai</code></td><td>App logs, metrics, traces</td></tr>
+  </tbody>
+</table>
+
+<div class="callout warning">
+  <span class="label">Note</span>
+  Connect Application Insights to <code>technossus-website-bot-api</code> via the
+  <strong>Application Insights</strong> blade on the App Service — Azure will inject the
+  <code>APPLICATIONINSIGHTS_CONNECTION_STRING</code> setting automatically.
+</div>
+
+<!-- =========================================================== -->
+<h2 id="devops-project">4. Azure DevOps Project Setup</h2>
+
+<p>You already have the repository at:</p>
+<pre><code>https://dev.azure.com/technossus/Technossus-WebsiteV2/_git/Technossus-WebsiteV2-API1.0</code></pre>
+
+<h3>4.1 Branch policies (do this first)</h3>
+<ol>
+  <li>Open <strong>Repos → Branches</strong></li>
+  <li>Hover over <code>main</code> → <strong>⋮ → Branch policies</strong></li>
+  <li>Enable:
+    <ul>
+      <li>Minimum number of reviewers: <strong>1</strong></li>
+      <li>Check for linked work items (optional)</li>
+      <li>Build validation: <strong>+ Add</strong> → choose <code>Techno-AI-CI</code> (after you create it in section 8)</li>
+    </ul>
+  </li>
+  <li>Repeat for <code>develop</code> with at least the build-validation policy.</li>
+</ol>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> Azure Repos → Branches → <code>main</code> → Branch policies page
+    showing minimum reviewers and a green “Build validation” entry for the CI pipeline.
+  </figcaption>
+</figure>
+
+<!-- =========================================================== -->
+<h2 id="service-connections">5. Service Connections</h2>
+
+<p>A service connection is how Azure DevOps authenticates to Azure. For App Service deployment,
+   you only need <strong>one</strong>: an <em>Azure Resource Manager</em> service connection.</p>
+
+<h3>5.1 Create the ARM service connection</h3>
+<ol>
+  <li><strong>Project Settings → Service connections → New service connection</strong></li>
+  <li>Choose <strong>Azure Resource Manager</strong> → <strong>Next</strong></li>
+  <li>Authentication method: <strong>Workload identity federation (automatic)</strong> <em>(recommended; no secrets to rotate)</em></li>
+  <li>Subscription: pick the subscription that hosts <code>rg-technoai</code></li>
+  <li>Resource Group: <code>rg-technoai</code></li>
+  <li>Service connection name: <code>technoai-azure</code></li>
+  <li>Check <strong>“Grant access permission to all pipelines”</strong> for now (you can lock down later)</li>
+  <li>Save.</li>
+</ol>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> Project Settings → Service connections → the new
+    <code>technoai-azure</code> connection, type <em>azurerm</em>, status <em>Ready</em>.
+  </figcaption>
+</figure>
+
+<div class="callout tip">
+  <span class="label">Tip</span>
+  Workload identity federation is preferred over the older “service principal (secret)” option
+  because there is no client secret to leak or rotate. If your org disallows it, choose
+  <strong>Service principal (manual)</strong> and store the secret in Key Vault.
+</div>
+
+<!-- =========================================================== -->
+<h2 id="variable-groups">6. Variable Groups &amp; Secrets</h2>
+
+<p>Variable groups hold configuration shared by the pipelines. Create them in
+   <strong>Pipelines → Library</strong>.</p>
+
+<h3>6.1 Group: <code>technoai-ci</code></h3>
+<table>
+  <thead><tr><th>Name</th><th>Value</th><th>Secret?</th></tr></thead>
+  <tbody>
+    <tr><td><code>pythonVersion</code></td><td><code>3.11</code></td><td>No</td></tr>
+  </tbody>
+</table>
+
+<h3>6.2 Group: <code>technoai-cd</code></h3>
+<table>
+  <thead><tr><th>Name</th><th>Example value</th><th>Secret?</th></tr></thead>
+  <tbody>
+    <tr><td><code>AZURE_SERVICE_CONNECTION</code></td><td><code>technoai-azure</code></td><td>No</td></tr>
+    <tr><td><code>RESOURCE_GROUP</code></td><td><code>rg-technoai</code></td><td>No</td></tr>
+    <tr><td><code>APP_NAME_STAGING</code></td><td><code>technossus-website-bot-api-staging</code></td><td>No</td></tr>
+  </tbody>
+</table>
+
+<h3>6.3 Link Key Vault for secrets</h3>
+<p>On the same Library page, create a third group, e.g. <code>technoai-secrets</code>,
+   and tick <strong>“Link secrets from an Azure key vault as variables”</strong>.</p>
+<ol>
+  <li>Choose the <code>technoai-azure</code> service connection.</li>
+  <li>Choose Key Vault <code>kv-technoai</code>.</li>
+  <li>Add the secret names you want exposed, e.g.
+    <code>AZURE-OPENAI-API-KEY</code>, <code>ADMIN-API-TOKEN</code>,
+    <code>PGVECTOR-DSN</code>, <code>REDIS-URL</code>.</li>
+</ol>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> Pipelines → Library → variable group
+    <code>technoai-secrets</code> with the Key Vault link enabled and four secret names listed.
+  </figcaption>
+</figure>
+
+<div class="callout">
+  <span class="label">Note</span>
+  Key Vault secret names use hyphens (<code>-</code>); when consumed in a pipeline you reference
+  them as <code>$(AZURE-OPENAI-API-KEY)</code>. App Setting names on App Service use underscores
+  (<code>AZURE_OPENAI_API_KEY</code>) — the YAML mapping in section 12 handles the conversion.
+</div>
+
+<!-- =========================================================== -->
+<h2 id="app-service-config">7. App Service Configuration</h2>
+
+<p>A few things must be configured once on the App Service before the first deployment.</p>
+
+<h3>7.1 General Settings</h3>
+<p>App Service <code>technossus-website-bot-api</code> → <strong>Configuration → General settings</strong>:</p>
+<table>
+  <thead><tr><th>Field</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Stack</td><td>Python</td></tr>
+    <tr><td>Major version</td><td>Python 3</td></tr>
+    <tr><td>Minor version</td><td>Python 3.11</td></tr>
+    <tr><td>Startup Command</td><td><code>gunicorn chatbot.main:app -k uvicorn.workers.UvicornWorker -w 2 --bind=0.0.0.0:8000 --timeout 120</code></td></tr>
+    <tr><td>FTP state</td><td>Disabled (security)</td></tr>
+    <tr><td>HTTPS Only</td><td>On</td></tr>
+    <tr><td>Minimum TLS Version</td><td>1.2</td></tr>
+    <tr><td>Health check path</td><td><code>/api/v1/health</code></td></tr>
+  </tbody>
+</table>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> App Service → Configuration → General settings showing
+    Python 3.11 and the gunicorn startup command.
+  </figcaption>
+</figure>
+
+<h3>7.2 Identity</h3>
+<p><strong>Settings → Identity → System assigned</strong> → set Status to <strong>On</strong> →
+Save. Then in Key Vault <code>kv-technoai</code> → <strong>Access policies</strong> grant the
+managed identity <em>Get</em> &amp; <em>List</em> on Secrets. This lets the app read secrets at
+runtime without storing them locally.</p>
+
+<!-- =========================================================== -->
+<h2 id="ci-pipeline">8. CI Pipeline</h2>
+
+<h3>8.1 Commit the pipeline files</h3>
+<pre><code class="language-powershell">git checkout -b chore/devops-pipelines
+git add azure-pipelines-ci.yml azure-pipelines-cd.yml
+git commit -m "chore(devops): add CI/CD pipelines for App Service"
+git push -u origin chore/devops-pipelines</code></pre>
+<p>Open a PR and merge to <code>develop</code> (or <code>main</code>).</p>
+
+<h3>8.2 Register the CI pipeline</h3>
+<ol>
+  <li><strong>Pipelines → Pipelines → New pipeline</strong></li>
+  <li>Choose <strong>Azure Repos Git</strong> → repository
+      <code>Technossus-WebsiteV2-API1.0</code></li>
+  <li>Choose <strong>Existing Azure Pipelines YAML file</strong> →
+      Path: <code>/azure-pipelines-ci.yml</code></li>
+  <li><strong>Save</strong> (don't run yet)</li>
+  <li>Click <strong>⋮ → Rename/move</strong> → set the name to <code>Techno-AI-CI</code></li>
+</ol>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> Pipelines list showing <code>Techno-AI-CI</code>
+    with a green “last run succeeded” status.
+  </figcaption>
+</figure>
+
+<div class="callout warning">
+  <span class="label">Important</span>
+  The CD pipeline references the CI pipeline by name (<code>source: "Techno-AI-CI"</code>).
+  If you rename it, you must update the CD YAML.
+</div>
+
+<h3>8.3 First run</h3>
+<p>Push a commit (or click <strong>Run pipeline</strong>). The first run on a fresh project will
+prompt you to approve the variable group access — click <strong>Permit</strong>.</p>
+
+<!-- =========================================================== -->
+<h2 id="artifact">9. Build &amp; Artifact Publishing</h2>
+
+<p>The CI pipeline produces a single artifact named <code>technoai-api</code> containing
+   <code>technoai-api.zip</code>. The zip holds only:</p>
+<ul>
+  <li><code>chatbot/</code></li>
+  <li><code>config/</code></li>
+  <li><code>requirements.txt</code></li>
+  <li><code>BUILD_INFO.txt</code> (build id, commit SHA, branch, timestamp)</li>
+</ul>
+
+<p>It deliberately does <strong>not</strong> include pre-installed Python packages — App Service runs
+   <code>pip install -r requirements.txt</code> server-side because torch + sentence-transformers
+   would push the zip past 1 GB.</p>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> Pipeline run summary page → <strong>Related → 1 published</strong>
+    → artifact list showing <code>technoai-api</code>.
+  </figcaption>
+</figure>
+
+<!-- =========================================================== -->
+<h2 id="cd-pipeline">10. CD Pipeline</h2>
+
+<h3>10.1 Register the CD pipeline</h3>
+<ol>
+  <li><strong>Pipelines → New pipeline</strong> → same repo</li>
+  <li>Existing YAML → Path: <code>/azure-pipelines-cd.yml</code></li>
+  <li>Save → rename to <code>Techno-AI-CD</code></li>
+</ol>
+
+<h3>10.2 How it gets triggered</h3>
+<p>The CD pipeline subscribes to the CI pipeline:</p>
+<pre><code class="language-yaml">resources:
+  pipelines:
+    - pipeline: ci
+      source: "Techno-AI-CI"
+      trigger:
+        branches:
+          include:
+            - main
+            - develop</code></pre>
+<p>When the CI pipeline finishes successfully on <code>main</code> or <code>develop</code>, Azure DevOps
+   automatically queues the CD pipeline and makes the CI artifact available as
+   <code>$(Pipeline.Workspace)/ci/technoai-api/technoai-api.zip</code>.</p>
+
+<h3>10.3 Deployment flow</h3>
+<div class="mermaid">
+sequenceDiagram
+  participant CI as CI Pipeline
+  participant CD as CD Pipeline
+  participant Staging as Staging App Service
+  CI->>CD: Artifact ready (main or develop)
+  CD->>Staging: Apply app settings
+  CD->>Staging: Zip deploy → Oryx pip install
+  Staging-->>CD: Health probe /api/v1/health 200
+</div>
+
+<!-- =========================================================== -->
+<h2 id="environments">11. Environments &amp; Approvals</h2>
+
+<p>Environments are how Azure DevOps records “what was deployed where” and applies approval gates.</p>
+
+<ol>
+  <li><strong>Pipelines → Environments → New environment</strong></li>
+  <li>Create one named <code>technoai-staging</code> &nbsp;·&nbsp; Resource: <strong>None</strong>.</li>
+</ol>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> Environments page showing <code>technoai-staging</code>.
+  </figcaption>
+</figure>
+
+<div class="callout">
+  <span class="label">Note</span>
+  When you are ready to add a production deployment stage later, create a
+  <code>technoai-production</code> environment with approval checks.
+</div>
+
+<!-- =========================================================== -->
+<h2 id="app-settings">12. Environment Variables &amp; App Settings</h2>
+
+<p>The Techno-AI app reads its configuration from environment variables (see
+   <code>.env.example</code>). On App Service, these become <strong>App Settings</strong>.
+   You set them in three ways, layered:</p>
+
+<table>
+  <thead><tr><th>Source</th><th>Used for</th><th>Set by</th></tr></thead>
+  <tbody>
+    <tr><td>Pipeline (<code>AzureAppServiceSettings@1</code>)</td><td>Non-secret, app-wide values: <code>APP_ENVIRONMENT</code>, <code>WEBSITES_PORT</code>, <code>SCM_DO_BUILD_DURING_DEPLOYMENT</code></td><td>YAML (already wired)</td></tr>
+    <tr><td>Key Vault references</td><td>Secrets: <code>AZURE_OPENAI_API_KEY</code>, <code>ADMIN_API_TOKEN</code>, <code>PGVECTOR_DSN</code>, <code>REDIS_URL</code></td><td>You, manually (one-time)</td></tr>
+    <tr><td>App Service portal</td><td>Anything you tweak ad-hoc</td><td>You, in the portal</td></tr>
+  </tbody>
+</table>
+
+<h3>12.1 Add Key Vault references on the App Service</h3>
+<p>On <code>technossus-website-bot-api-staging</code> → <strong>Configuration → Application settings</strong>
+   click <strong>+ New application setting</strong> and add each secret using the special
+   <em>Key Vault reference</em> syntax:</p>
+
+<pre><code>Name:  AZURE_OPENAI_API_KEY
+Value: @Microsoft.KeyVault(VaultName=kv-technoai;SecretName=AZURE-OPENAI-API-KEY)</code></pre>
+
+<p>Repeat for every secret. The green check mark beside the setting confirms App Service can
+   read the secret using its managed identity.</p>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> App Service → Configuration showing four secrets with the
+    <em>Key vault Reference</em> source and a green check.
+  </figcaption>
+</figure>
+
+<h3>12.2 Recommended non-secret settings (already set by the pipeline)</h3>
+<table>
+  <thead><tr><th>Setting</th><th>Value</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td><code>SCM_DO_BUILD_DURING_DEPLOYMENT</code></td><td><code>1</code></td><td>Triggers <code>pip install</code> on deploy</td></tr>
+    <tr><td><code>ENABLE_ORYX_BUILD</code></td><td><code>true</code></td><td>Use Oryx Python build pack</td></tr>
+    <tr><td><code>WEBSITES_PORT</code></td><td><code>8000</code></td><td>Port your gunicorn binds to</td></tr>
+    <tr><td><code>APP_ENVIRONMENT</code></td><td><code>production</code></td><td>Read by config loader</td></tr>
+    <tr><td><code>PYTHONPATH</code></td><td><code>/home/site/wwwroot</code></td><td>Make <code>chatbot</code> importable</td></tr>
+    <tr><td><code>WEBSITES_CONTAINER_START_TIME_LIMIT</code></td><td><code>1800</code></td><td>First boot installs torch — needs time</td></tr>
+  </tbody>
+</table>
+
+<h3>12.3 Slot-specific settings</h3>
+<p>Slot-specific settings are not needed in the current staging-only deployment.
+   When a production stage with deployment slots is added later, settings that must
+   <em>not</em> swap with the slot (e.g. different DB connection strings) should have the
+   <strong>Deployment slot setting</strong> checkbox ticked in the portal, corresponding to
+   <code>"slotSetting": true</code> in the YAML JSON.</p>
+
+<!-- =========================================================== -->
+<h2 id="validate">13. Deployment Validation &amp; Testing</h2>
+
+<h3>13.1 In the pipeline</h3>
+<p>The CD YAML already includes <code>AzureCLI@2</code> smoke-test tasks that call
+   <code>/api/v1/health</code> with retries. If it returns non-200, the deployment fails.</p>
+
+<h3>13.2 Manually after deploy</h3>
+<pre><code class="language-bash"># Basic health
+curl -fsS https://technossus-website-bot-api-staging.azurewebsites.net/api/v1/health
+
+# Detailed component health (checks pgvector, Redis, LLM)
+curl -fsS https://technossus-website-bot-api-staging.azurewebsites.net/api/v1/health/detailed
+
+# Send a chat
+curl -X POST https://technossus-website-bot-api-staging.azurewebsites.net/api/v1/chat \
+  -H "Content-Type: application/json" \
+  -d '{"session_id":"smoke-1","message":"What services does Technossus offer?"}'</code></pre>
+
+<h3>13.3 Live logs</h3>
+<pre><code class="language-bash">az webapp log tail \
+  --name technossus-website-bot-api-staging \
+  --resource-group rg-technoai</code></pre>
+
+<h3>13.4 Build info verification</h3>
+<p>The <code>BUILD_INFO.txt</code> file stamped into the zip lets you confirm what version is running:</p>
+<pre><code class="language-bash">curl https://technossus-website-bot-api-staging.scm.azurewebsites.net/api/vfs/site/wwwroot/BUILD_INFO.txt</code></pre>
+
+<!-- =========================================================== -->
+<h2 id="rollback">14. Rollback Strategy</h2>
+
+<p>Because the pipeline currently deploys only to the staging App Service, rollback is straightforward.</p>
+
+<h3>14.1 Redeploy a previous build</h3>
+<ol>
+  <li>Azure DevOps → <strong>Pipelines → Techno-AI-CD</strong></li>
+  <li>Find the last <strong>green</strong> run that deployed the version you want.</li>
+  <li>Click the run → top-right <strong>… → Rerun</strong>.</li>
+</ol>
+<p>Because the pipeline downloads the artifact from that specific CI run, it redeploys
+   <em>that exact code</em>, not whatever is currently on <code>main</code>.</p>
+
+<h3>14.2 Deployment Center history</h3>
+<p>App Service stores the last several zip deploys. <strong>Deployment Center → Logs</strong> →
+   pick a previous successful deployment → <strong>Redeploy</strong>.</p>
+
+<figure class="shot">
+  <span class="badge">Screenshot</span>
+  <div class="ph">[ Insert screenshot here ]</div>
+  <figcaption>
+    <strong>Capture:</strong> App Service → Deployment Center → Logs tab, showing the list of
+    historical deployments with “Redeploy” buttons.
+  </figcaption>
+</figure>
+
+<div class="callout danger">
+  <span class="label">Critical</span>
+  Never use <code>git push --force</code> to “rollback”. It rewrites history and breaks
+  pipeline triggers. Use slot swap or redeploy a previous artifact instead.
+</div>
+
+<!-- =========================================================== -->
+<h2 id="troubleshoot">15. Troubleshooting</h2>
+
+<h3>15.1 Pipeline-side errors</h3>
+<table>
+  <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td><code>Could not find a project that matches AzureSubscription</code></td><td>Service connection name wrong in YAML/variable group</td><td>Set <code>AZURE_SERVICE_CONNECTION</code> to the exact connection name</td></tr>
+    <tr><td><code>The pipeline is not valid: Job depends on unknown job</code></td><td>Stage condition references unknown branch variable</td><td>Confirm the CI ran on <code>main</code> or <code>develop</code>; CD only triggers from those</td></tr>
+    <tr><td><code>ruff: F401 unused import</code> fails CI</td><td>Real lint issue</td><td>Run <code>ruff check --fix chatbot crawler</code> locally and commit</td></tr>
+    <tr><td><code>pytest: command not found</code></td><td>Dev deps not installed</td><td>Already handled in CI; if you reorder steps, keep <code>pip install ruff pytest</code></td></tr>
+    <tr><td>Variable group prompts “Permission denied”</td><td>Pipeline not authorized for the variable group</td><td>Pipelines → Library → group → Pipeline permissions → grant access</td></tr>
+  </tbody>
+</table>
+
+<h3>15.2 App Service deployment errors</h3>
+<table>
+  <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+  <tbody>
+    <tr><td>Deployment succeeds, but site returns <strong>503</strong> for minutes</td><td>Oryx is still doing <code>pip install</code> (torch is huge)</td><td>Wait 5–10 min on first deploy; set <code>WEBSITES_CONTAINER_START_TIME_LIMIT=1800</code></td></tr>
+    <tr><td><code>ModuleNotFoundError: chatbot</code></td><td><code>PYTHONPATH</code> not set</td><td>Add <code>PYTHONPATH=/home/site/wwwroot</code> in App Settings (pipeline does this)</td></tr>
+    <tr><td><code>Application Error</code> page from App Service</td><td>Startup command wrong or app crashes on boot</td><td>Stream logs: <code>az webapp log tail …</code></td></tr>
+    <tr><td><code>oryx: ERROR: Could not find a version that satisfies the requirement torch==2.6.0+cpu</code></td><td>Python version mismatch (3.10/3.12), or the PyTorch CPU index URL was stripped from <code>requirements.txt</code></td><td>Set the stack to <strong>Python 3.11</strong>; confirm <code>--extra-index-url https://download.pytorch.org/whl/cpu</code> is the first non-comment line of <code>requirements.txt</code></td></tr>
+    <tr><td>Oryx build hits the 30-minute timeout while installing torch</td><td>Default PyPI <code>torch</code> wheel (~2.7 GB CUDA) is being pulled instead of the CPU build</td><td>Use the pinned <code>torch==2.6.0+cpu</code> from the PyTorch CPU index (already configured)</td></tr>
+    <tr><td>Key Vault reference shows a red ✕</td><td>App Service managed identity not granted access to the vault</td><td>Key Vault → Access policies → grant <em>Get/List</em> to the App Service identity</td></tr>
+    <tr><td>App Service health check keeps marking site unhealthy</td><td>Path mismatch</td><td>Confirm health check path is <code>/api/v1/health</code> and that the app actually serves it</td></tr>
+  </tbody>
+</table>
+
+<h3>15.3 Where to look for logs</h3>
+<table>
+  <thead><tr><th>Need</th><th>Where</th></tr></thead>
+  <tbody>
+    <tr><td>Pipeline step output</td><td>Pipeline run → click the failing step</td></tr>
+    <tr><td>Oryx build output</td><td>App Service → <strong>Deployment Center → Logs → Build logs</strong></td></tr>
+    <tr><td>Live application stdout/stderr</td><td><code>az webapp log tail</code> or App Service → <strong>Log stream</strong></td></tr>
+    <tr><td>Long-term logs &amp; traces</td><td>Application Insights → <strong>Logs</strong> (KQL)</td></tr>
+    <tr><td>Container/runtime errors</td><td>Kudu: <code>https://&lt;appname&gt;.scm.azurewebsites.net</code> → Debug Console</td></tr>
+  </tbody>
+</table>
+
+<!-- =========================================================== -->
+<h2 id="security">16. Security &amp; Best Practices</h2>
+
+<h3>16.1 Secrets management</h3>
+<ul>
+  <li><strong>Never commit secrets.</strong> The repo's <code>.gitignore</code> excludes <code>.env</code>.</li>
+  <li>Store all secrets in Key Vault. Reference them from App Service via
+      <code>@Microsoft.KeyVault(...)</code> — they appear in the portal as “Key vault Reference”.</li>
+  <li>Rotate Key Vault secrets periodically; the app picks up the new value on next restart.</li>
+  <li>Mark every secret in a variable group with the padlock icon. Once locked, it cannot be read back.</li>
+</ul>
+
+<h3>16.2 Identity &amp; access</h3>
+<ul>
+  <li>Use a <strong>Managed Identity</strong> on the App Service — no client secrets in code.</li>
+  <li>Use <strong>Workload Identity Federation</strong> on the Azure DevOps service connection.</li>
+  <li>Restrict Azure RBAC to <strong>Contributor on <code>rg-technoai</code></strong>, not subscription-wide.</li>
+</ul>
+
+<h3>16.3 Network</h3>
+<ul>
+  <li>Enable <strong>HTTPS Only</strong> and <strong>TLS 1.2 minimum</strong>.</li>
+  <li>Restrict inbound IPs in <strong>Networking → Access restrictions</strong> if the API is internal-only.</li>
+  <li>Use a Private Endpoint for the PostgreSQL/Redis instances and place the App Service in a regional VNet.</li>
+</ul>
+
+<h3>16.4 Pipeline hygiene</h3>
+<ul>
+  <li>Require a passing CI build to merge into <code>main</code> (Branch policies → Build validation).</li>
+  <li>Require at least one reviewer on PRs.</li>
+  <li>Limit who can approve production deploys via the <code>technoai-production</code> environment.</li>
+  <li>Tag artifacts with build id + git SHA (the pipeline already writes <code>BUILD_INFO.txt</code>).</li>
+</ul>
+
+<h3>16.5 Operational</h3>
+<ul>
+  <li>Validate every deployment on the staging App Service before promoting to production (when a production stage is added).</li>
+  <li>Set up an Application Insights <strong>availability test</strong> against <code>/api/v1/health</code>.</li>
+  <li>Configure an alert on HTTP 5xx ≥ 1% over 5 minutes.</li>
+  <li>Run a load test against the staging App Service before risky releases.</li>
+  <li>Don't deploy on Fridays (or right before a long weekend). Seriously.</li>
+</ul>
+
+<!-- =========================================================== -->
+<h2 id="appendix">17. Appendix — Full YAML Reference</h2>
+
+<h3>17.1 <code>azure-pipelines-ci.yml</code></h3>
+<pre><code class="language-yaml"># See repository root: azure-pipelines-ci.yml
+# Stages: Validate (lint + pytest) → Package (zip artifact for App Service)
+# Triggered on PRs and on pushes to main/develop.
+# Variable group: technoai-ci  (only non-secret values)</code></pre>
+<p>Open the file directly in the repo: <code>azure-pipelines-ci.yml</code>.</p>
+
+<h3>17.2 <code>azure-pipelines-cd.yml</code></h3>
+<pre><code class="language-yaml"># See repository root: azure-pipelines-cd.yml
+# Triggered by successful CI runs on main/develop.
+# Stages:
+#   Deploy_Staging    — deploy to technossus-website-bot-api-staging
+# Variable group: technoai-cd  (+ technoai-secrets for KV-backed values)</code></pre>
+
+<h3>17.3 First end-to-end checklist</h3>
+<ol>
+  <li>Azure resources created (RG, App Service Plan, Staging App Service, Key Vault, PostgreSQL/Redis).</li>
+  <li>App Service stack set to Python 3.11; startup command set; HTTPS only; health check path set.</li>
+  <li>Managed identity enabled on App Service; granted Get/List on Key Vault.</li>
+  <li>ARM service connection <code>technoai-azure</code> created.</li>
+  <li>Variable groups <code>technoai-ci</code>, <code>technoai-cd</code>, <code>technoai-secrets</code> created.</li>
+  <li>Environment <code>technoai-staging</code> created.</li>
+  <li>Pipelines <code>Techno-AI-CI</code> and <code>Techno-AI-CD</code> created from the YAML files.</li>
+  <li>Branch policies on <code>main</code>/<code>develop</code> require CI build to pass.</li>
+  <li>Push a change to <code>develop</code> or <code>main</code> → CI green → CD auto-deploys to staging.</li>
+  <li>Curl <code>/api/v1/health</code> on the staging URL — expect <strong>200 OK</strong>.</li>
+</ol>
+
+<div class="callout tip">
+  <span class="label">You are ready</span>
+  When every item above is ticked, you have a fully automated CI/CD pipeline deploying the
+  Techno-AI Chatbot API to the staging environment. A production deployment stage can be added
+  later when you’re ready for zero-downtime slot swaps and approval gates.
+</div>
+
+<footer style="margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--fg-soft); font-size: 13px;">
+  © Technossus · Techno-AI Chatbot API · Deployment Guide v1.0
+</footer>
+
+</main>
+</div>
+
+<script>hljs.highlightAll();</script>
+</body>
+</html>

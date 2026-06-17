@@ -1,0 +1,82 @@
+# ============================================================
+# Techno-AI — API-only Dependencies (deployed to App Service)
+# ============================================================
+# This is a SUBSET of requirements.txt, excluding heavy packages
+# that the API doesn't need at runtime:
+#   - torch / sentence-transformers  (reranker degrades gracefully)
+#   - scikit-learn                   (only used by sentence-transformers)
+#
+# playwright IS included: the CI pipeline bundles the Chromium browser
+# binary into the deployment zip (.playwright-browsers/).
+# PLAYWRIGHT_BROWSERS_PATH is set via Azure App Settings.
+# Azure App Service's Python 3.11 container already ships the required
+# system libs (libatk, libgbm, libnss3, etc.) so no apt-get at startup.
+#
+# The full requirements.txt is used for local dev and CI tests.
+
+# Email
+sendgrid==6.11.0
+
+# Web Framework
+fastapi==0.111.0
+uvicorn[standard]==0.30.1
+gunicorn==22.0.0
+pydantic==2.7.4
+pydantic-settings==2.3.3
+
+# HTTP / Async
+httpx==0.27.0
+aiohttp==3.9.5
+
+# Crawler runtime deps (needed at import time by admin.py → crawler.main)
+beautifulsoup4==4.12.3
+lxml==5.2.2
+requests==2.32.3
+
+# Image OCR (optional — requires system package: tesseract-ocr)
+pytesseract>=0.3.10
+Pillow>=10.0
+
+# Vector Store
+psycopg2-binary==2.9.9
+pgvector==0.3.2
+
+# LLM Clients
+openai==1.35.13
+
+# Embeddings (numpy needed by pgvector)
+numpy==1.26.4
+
+# Text Processing
+tiktoken==0.7.0
+langdetect==1.0.9
+ftfy==6.2.0
+
+# Session Memory
+redis==5.0.6
+
+# Configuration
+pyyaml==6.0.1
+python-dotenv==1.0.1
+
+# Logging & Monitoring
+structlog==24.2.0
+prometheus-client==0.20.0
+prometheus-fastapi-instrumentator==7.0.0
+psutil==6.0.0
+
+# Data Validation
+jsonlines==4.0.0
+
+# Caching
+cachetools==5.3.3
+
+# Rate Limiting
+slowapi==0.1.9
+
+# Browser Automation (crawler JS rendering)
+playwright==1.44.0
+
+# Utilities
+python-multipart==0.0.9
+python-jose[cryptography]==3.3.0

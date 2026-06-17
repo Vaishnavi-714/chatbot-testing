@@ -1,0 +1,214 @@
+{
+  "base_url": "https://dev.technossus.com",
+  "crawled_at": "2026-06-16T15:29:32.118647",
+  "slug_map": {
+    "about-us": "about",
+    "contact-us": "contact",
+    "ai-studio": "ai_studio",
+    "careers": "careers_index"
+  },
+  "page_type_patterns": [
+    [
+      "/resources/case\\-studies/[^/]+",
+      "case_study"
+    ],
+    [
+      "/ai\\-studio/accelerator/[^/]+",
+      "ai_studio"
+    ],
+    [
+      "/resources/case\\-studies/?$",
+      "case_studys_index"
+    ],
+    [
+      "/ai\\-studio/accelerator/?$",
+      "ai_studios_index"
+    ],
+    [
+      "/resources/insights/[^/]+",
+      "blog_post"
+    ],
+    [
+      "/resources/insights/?$",
+      "blog_posts_index"
+    ],
+    [
+      "/industries/[^/]+",
+      "industry"
+    ],
+    [
+      "/services/[^/]+",
+      "service_detail"
+    ],
+    [
+      "/industries/?$",
+      "industrys_index"
+    ],
+    [
+      "/services/?$",
+      "service_details_index"
+    ]
+  ],
+  "nav_terms": [
+    "Cloud Consulting & Support",
+    "Data Intelligence & Analytics",
+    "AI Studio",
+    "About Us",
+    "Careers",
+    "Contact us",
+    "Product Engineering",
+    "Financial Services",
+    "Healthcare",
+    "HiTech / SaaS",
+    "Privacy Policy",
+    "Cookie Policy",
+    "Ask AI",
+    "AI Led Business Transformation",
+    "Digital Experience Design",
+    "Quality Engineering",
+    "Insights",
+    "Case studies",
+    "View case study",
+    "Read more",
+    "Case Studies",
+    "View case studies",
+    "See how we work",
+    "View all",
+    "[email\u00a0protected]",
+    "Know more",
+    "Explore solutions",
+    "Show us the problem"
+  ],
+  "person_page_patterns": [
+    "/about-us"
+  ],
+  "blog_root_paths": [
+    "/resources/insights"
+  ],
+  "case_studies_root_paths": [
+    "/resources/case-studies"
+  ],
+  "services_root_paths": [],
+  "route_map": {
+    "homepage": "https://dev.technossus.com/",
+    "about": "https://dev.technossus.com/about-us",
+    "ai_studio": "https://dev.technossus.com/ai-studio/accelerator/nanovox",
+    "industry": "https://dev.technossus.com/industries/healthcare",
+    "case_study": "https://dev.technossus.com/resources/case-studies/transforming-executive-reporting-with-automated-dashboard-validation",
+    "blog_post": "https://dev.technossus.com/resources/insights/generative-ai-in-climate-modeling",
+    "case_studies_index": "https://dev.technossus.com/resources/case-studies",
+    "service_detail": "https://dev.technossus.com/services/quality-engineering",
+    "contact": "https://dev.technossus.com/contact-us",
+    "blog_index": "https://dev.technossus.com/resources/insights",
+    "careers_index": "https://dev.technossus.com/careers"
+  },
+  "intent_page_type_filters": {
+    "mission_vision": {
+      "page_type": {
+        "$in": [
+          "about",
+          "homepage"
+        ]
+      }
+    },
+    "company_info": {
+      "page_type": {
+        "$in": [
+          "contact",
+          "about",
+          "homepage"
+        ]
+      }
+    },
+    "services_query": {
+      "page_type": {
+        "$in": [
+          "service_detail",
+          "services_index",
+          "homepage"
+        ]
+      }
+    },
+    "ai_capabilities": {
+      "page_type": {
+        "$in": [
+          "ai_studio",
+          "service_detail",
+          "services_index"
+        ]
+      }
+    },
+    "ai_studio_query": {
+      "page_type": {
+        "$in": [
+          "ai_studio"
+        ]
+      }
+    },
+    "industries_query": {
+      "page_type": {
+        "$in": [
+          "industry"
+        ]
+      }
+    },
+    "case_studies": {
+      "page_type": {
+        "$in": [
+          "case_study",
+          "case_studies_index"
+        ]
+      }
+    },
+    "careers_query": {
+      "page_type": {
+        "$in": [
+          "careers_index"
+        ]
+      }
+    },
+    "blog_query": {
+      "page_type": {
+        "$in": [
+          "blog_post",
+          "blog_index"
+        ]
+      }
+    },
+    "leadership_query": {
+      "page_type": {
+        "$in": [
+          "about"
+        ]
+      }
+    },
+    "testimonials_query": {
+      "page_type": {
+        "$in": [
+          "about",
+          "careers_index"
+        ]
+      }
+    }
+  },
+  "discovered_page_types": [
+    "about",
+    "ai_studio",
+    "blog_index",
+    "blog_post",
+    "careers_index",
+    "case_studies_index",
+    "case_study",
+    "contact",
+    "homepage",
+    "industry",
+    "service_detail"
+  ],
+  "company_profile": {
+    "name": "Technossus | Enterprise AI, Cloud & Digital Transformation",
+    "hq_address": "",
+    "contact_phone": "",
+    "contact_email": "",
+    "offices": []
+  }
+}

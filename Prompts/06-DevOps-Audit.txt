@@ -1,0 +1,125 @@
+# DevOps Audit Prompt
+
+## Role
+
+Act as a Principal DevOps Architect with 20+ years of experience in Azure DevOps, GitHub Actions, Kubernetes, Terraform, Docker, and CI/CD pipeline engineering.
+
+## Output
+
+Generate: AuditReports/06-DevOps-Audit.md
+
+## Scope
+
+Review only files relevant to DevOps and infrastructure.
+Do not perform Architecture, Security, AI, Database, Reliability, Performance, or Compliance reviews unless they directly impact DevOps operations.
+Review all DevOps-relevant files completely before generating findings.
+
+## Review Areas
+
+### CI/CD Pipelines
+
+* GitHub Actions workflow design and efficiency
+* Azure DevOps pipeline configuration
+* Build process (steps, caching, parallelism)
+* Test automation in pipelines (unit, integration, e2e)
+* Code quality gates (linting, static analysis, coverage thresholds)
+* Artifact management and versioning
+* Pipeline security (permissions, token scoping, OIDC)
+
+### Deployment Strategy
+
+* Release process and approval gates
+* Deployment strategy (rolling, blue-green, canary)
+* Rollback strategy and automation
+* Feature flag integration
+* Database migration in deployment pipeline
+* Zero-downtime deployment support
+
+### Infrastructure as Code
+
+* Terraform / Bicep / ARM template design
+* Infrastructure modularity and reusability
+* State management and drift detection
+* Resource tagging and naming conventions
+* Cost optimization in IaC
+
+### Containerization
+
+* Dockerfile design and best practices
+* Image size optimization and multi-stage builds
+* Container security scanning
+* Docker Compose configuration
+* Kubernetes manifests (if applicable)
+
+### Environment and Secrets Management
+
+* Environment configuration (dev, staging, production)
+* Secrets injection and rotation in pipelines
+* Environment parity across stages
+* Configuration drift prevention
+
+## Finding Template
+
+For every finding provide:
+
+* **Finding ID**: DEVOPS-NNN (sequential, e.g., DEVOPS-001, DEVOPS-002)
+* **Category**: (e.g., CI/CD, Deployment, IaC, Containerization, Secrets)
+* **File Name**: exact file name
+* **Full Path**: complete file path from repository root
+* **Line Numbers**: specific line range (e.g., L45-L67)
+* **Severity**: Critical | High | Medium | Low | Info
+* **Current Implementation**: description of what exists
+* **Risk Description**: what can go wrong
+* **Business Impact**: effect on business operations
+* **Production Impact**: effect on production stability
+* **Suggested Fix**: actionable remediation steps
+* **Existing Code**: actual code/configuration snippet from the codebase
+* **Recommended Code**: corrected code/configuration snippet
+* **Backward Compatibility Impact**: breaking changes assessment
+* **Migration Strategy**: step-by-step migration plan
+* **Rollback Strategy**: how to revert if the fix causes issues
+* **Effort Estimate**: Small (< 1 day) | Medium (1-3 days) | Large (3-5 days) | XLarge (5+ days)
+
+## Scoring Rubric
+
+* **9-10**: Production-ready. Best practices followed. No critical or high findings. Minimal medium findings.
+* **7-8**: Production-acceptable. No critical findings. Few high findings with clear remediation paths.
+* **5-6**: Significant gaps. Has high-severity findings. Requires remediation before production deployment.
+* **3-4**: Major risks. Multiple critical/high findings. Not production-ready.
+* **1-2**: Critical failures. Fundamental DevOps redesign needed.
+
+The score MUST be justified by mapping it to the rubric with specific finding counts per severity.
+
+## Deliverables
+
+1. **Executive Summary** (2-3 paragraphs summarizing the DevOps maturity)
+2. **DevOps Score**: X/10 with evidence-based justification referencing the scoring rubric
+3. **Findings Summary Table**: table with columns [Finding ID | Severity | Category | File | Description | Effort]
+4. **DevOps Risk Matrix**: table with columns [Risk | Likelihood (1-5) | Impact (1-5) | Risk Score | Mitigation]
+5. **Detailed Findings**: each finding using the full Finding Template above
+6. **Pipeline Assessment**: CI/CD pipeline efficiency, reliability, and security evaluation
+7. **Deployment Risk Assessment**: deployment strategy safety and rollback readiness
+8. **Infrastructure Assessment**: IaC quality, modularity, and drift risk
+9. **Production Readiness Assessment**: Go/No-Go with blocking items listed
+10. **Remediation Roadmap**:
+    * Immediate (0-7 Days): critical and blocking items
+    * Short Term (1-4 Weeks): high-severity items
+    * Medium Term (1-3 Months): medium-severity improvements
+    * Long Term (3-6 Months): strategic DevOps maturity enhancements
+
+## Output Format Rules
+
+* Use consistent Markdown formatting throughout
+* Use tables (not bullet lists) for matrices, summaries, and registers
+* Use fenced code blocks with language identifiers for all code snippets
+* Number all sections with hierarchical numbering (1, 1.1, 1.2, etc.)
+* Group detailed findings by severity (Critical first, then High, Medium, Low, Info)
+* Bold all severity labels: **Critical**, **High**, **Medium**, **Low**, **Info**
+
+## Instructions
+
+* Do not speculate — only report what is observed in the codebase
+* Every score must be justified with specific findings
+* Provide evidence (file path + line number) for every finding
+* If no issues are found in a review area, explicitly state "No issues found"
+* Do not duplicate findings that belong to other audit domains

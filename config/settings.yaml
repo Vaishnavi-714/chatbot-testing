@@ -1,0 +1,210 @@
+app:
+  name: "Techno-AI"
+  version: "1.0.0"
+  log_level: "INFO"
+  environment: "development"  # Override: APP_ENVIRONMENT
+
+crawler:
+  base_url: ""  # Must be set via CRAWLER_BASE_URL env var or provided at crawl-time
+  max_depth: 10
+  max_pages: 1000
+  concurrency: 1  # lowered from 5 — Azure App Service CPU is shared/throttled; running multiple
+                  # Playwright pages in parallel starved each render of CPU, causing the
+                  # Load More / infinite-scroll loop in fetch_paginated() to time out early
+                  # and discover fewer article links than on a local machine.
+  politeness_delay_ms: 1500
+  user_agent: "TechnoAI-Crawler/1.0"
+  render_mode: "playwright"  # "requests" | "playwright" | "auto" — force Playwright for all pages (Next.js SPA)
+  skip_paths:
+    - "/admin"
+    - "/login"
+    - "/chat-bot"
+    - "/cdn-cgi"        # Cloudflare email-protection & similar CF URLs
+    - "/api"            # Next.js API routes — no page content
+    - "/case-studies"   # Old path — skip bare URL and all filter variants (?industry=…, ?service=…)
+  skip_path_patterns:
+    - '_next/'
+    - '/assets/'
+    - '\.(js|css|woff|woff2|ttf|eot|map)$'
+  nav_filter_terms: []  # Populated dynamically from SiteMetadataRegistry after crawl
+  skip_extensions:
+    - ".pdf"
+    - ".png"
+    - ".jpg"
+    - ".jpeg"
+    - ".gif"
+    - ".zip"
+    - ".mp4"
+    - ".svg"
+    - ".ico"
+    - ".webp"
+  output_dir: "data/crawled"
+  request_timeout: 15       # seconds — plain HTTP (httpx) socket timeout. Override: CRAWLER_REQUEST_TIMEOUT
+  nav_timeout: 30           # seconds — Playwright page.goto() timeout (separate from HTTP). Override: CRAWLER_NAV_TIMEOUT
+  nav_wait_until: "domcontentloaded"  # Playwright wait strategy: load | domcontentloaded | networkidle
+  content_stable_selector: "main, article, [class*='content'], body"  # selector to confirm content painted
+  scroll_for_lazy: true     # scroll to bottom after load to trigger lazy-loaded content
+  max_retries: 3
+  min_content_length: 0
+  language: "en"
+  ocr_enabled: false  # Set to true to enable Tesseract OCR for image content extraction
+  ocr_timeout: 15     # Seconds to wait for each image download before OCR
+  ocr_cache_dir: "data/crawled/ocr_cache"
+  # OOM mitigation — restart the Chromium browser every N Playwright-fetched
+  # pages, and proactively if process RSS crosses the MB threshold, instead
+  # of letting one browser instance grow for the whole crawl. Lower both if
+  # the App Service plan is small (e.g. B1/S1, ~1.75GB).
+  playwright_max_pages_per_browser: 25
+  playwright_memory_restart_mb: 500
+  # fetch_paginated()'s "Load More" loop tuning — was hardcoded (max_pages=20,
+  # 3 transient-error retries @ flat 1.5s backoff) with no per-environment
+  # override. Azure's CPU is slower/shared, so transient mid-pagination
+  # errors are more frequent there; raising max_transient_errors (with linear
+  # backoff in playwright_crawler.py) avoids stopping pagination too early on
+  # transient Azure slowness. Override: CRAWLER_PAGINATION_MAX_PAGES /
+  # CRAWLER_PAGINATION_MAX_TRANSIENT_ERRORS
+  pagination_max_pages: 20
+  pagination_max_transient_errors: 5
+  playwright_page_patterns:
+    - "/about-us"
+    - "/about"
+    - "/leadership"
+    - "/services"
+    - "/services/"
+    - "/industries"
+    - "/industries/"
+    - "/resources/insights"
+    - "/resources/insights/"
+    - "/resources/case-studies"
+    - "/resources/case-studies/"
+    - "/resources"
+    - "/accelerator"
+    - "/accelerator/"
+    - "/ai-studio"
+    - "/use-case"
+    - "/careers"
+    - "/contact-us"
+  listing_page_patterns:
+    - "/resources/insights"
+    - "/resources/case-studies"
+  listing_seed_urls:
+    - "/resources/insights"
+    - "/resources/case-studies"
+  load_more_selector: >-
+    button:has-text('Load More'),
+    button:has-text('load more'),
+    button:has-text('Show More'),
+    button:has-text('View More'),
+    button:has-text('See More'),
+    [class*='load-more'],
+    [class*='show-more'],
+    [class*='view-more'],
+    [data-testid*='load-more'],
+    a[rel='next'],
+    .pagination-next,
+    [data-cy='load-more']
+  playwright_extra_delay_ms: 5000
+
+chatbot:
+  vector_store:
+    type: "pgvector"
+    dsn: ""  # Set via PGVECTOR_DSN environment variable
+    table_name: "chunks"              # Override: PGVECTOR_TABLE
+    embedding_dim: 1536               # must match embedding model output (ada-002 / text-embedding-3-small)
+    top_k_retrieval: 30
+    top_k_rerank: 8
+    min_retrieval_score: 0.25   # lowered from 0.40 — retrieval net wider, reranker handles final cut
+
+  embedding:
+    provider: "azure"                       # Override: EMBEDDING_PROVIDER  (openai | azure)
+    model: "text-embedding-3-small"         # Override: EMBEDDING_MODEL  (used by openai provider)
+    azure_deployment_name: "tss-website-chatbot-text-embedding-3-small"  # Override: AZURE_EMBEDDING_DEPLOYMENT
+    azure_api_version: "2024-02-01"         # Override: AZURE_OPENAI_API_VERSION
+    batch_size: 32
+
+  llm:
+    provider: "azure"         # Override: LLM_PROVIDER  (openai | azure)
+    # --- OpenAI ---
+    openai_model: "gpt-4o-mini"  # Override: OPENAI_MODEL
+    # --- Azure OpenAI ---
+    azure_openai_api_version: "2024-02-01"  # Override: AZURE_OPENAI_API_VERSION
+    temperature_answer: 0.3
+    temperature_next_q: 0.5
+    max_tokens_answer: 400
+    max_tokens_next_q: 150
+    stop_sequences:
+      - "User:"
+      - "Human:"
+
+  reranker:
+    model: "cross-encoder/ms-marco-MiniLM-L-6-v2"  # Override: RERANKER_MODEL
+    enabled: true
+
+  chunking:
+    max_chunk_tokens: 400
+    overlap_tokens: 60
+    min_chunk_tokens: 80
+
+  guardrails:
+    confidence_threshold: 0.75
+    retrieval_probe_confidence_threshold: 0.82
+    retrieval_probe_timeout_ms: 450
+    out_of_scope_intents:
+      - "out_of_scope"
+      - "emotional_distress"
+      - "confused_input"
+      - "medical_or_personal_distress"
+    max_input_length: 2000
+    prompt_injection_patterns:
+      - "ignore previous instructions"
+      - "ignore all previous"
+      - "disregard your instructions"
+      - "you are now"
+      - "act as if"
+
+  memory:
+    enabled: true
+    max_turns: 5
+    backend: "in_memory"  # Override: MEMORY_BACKEND ("redis" or "in_memory")
+    redis_url: "redis://localhost:6379"  # Override: REDIS_URL
+    session_ttl_seconds: 1800
+    answer_storage_max_chars: 300
+
+  cache:
+    enabled: true
+    embedding_cache_size: 500
+    response_cache_ttl: 300
+    intent_cache_ttl_seconds: 60
+    intent_similarity_threshold: 0.78
+
+  suggestions:
+    count: 3
+    answerability_min_score: 0.65
+    answerability_concurrency: 4
+    max_retries: 2
+    answerability_enabled: true
+    suppressed_intents:
+      - "medical_or_personal_distress"
+      - "out_of_scope"
+    intent_score_overrides:
+      industries_query: 0.63
+      services_query: 0.63
+      case_studies: 0.63
+      ai_capabilities: 0.63
+
+  company:
+    profile_path: "config/company_profile.yaml"
+  site_metadata_path: "data/crawled/site_metadata.json"  # Promoted here from site_metadata.pending.json only after a successful ingestion run
+
+  links:
+    min_source_card_score: 0.50
+    validate_on_startup: false
+
+api:
+  host: "0.0.0.0"
+  port: 8000  # Override: API_PORT
+  cors_origins:
+    - "*"
+  rate_limit_rpm: 60
+  admin_token_env: "ADMIN_API_TOKEN"
+  streaming_enabled: true

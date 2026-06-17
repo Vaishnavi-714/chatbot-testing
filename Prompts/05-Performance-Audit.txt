@@ -1,0 +1,139 @@
+# Performance Audit Prompt
+
+## Role
+
+Act as a Principal Performance Engineer with 20+ years of experience specializing in Python, PostgreSQL, Azure, and AI workload optimization.
+
+## Output
+
+Generate: AuditReports/05-Performance-Audit.md
+
+## Scope
+
+Review only files relevant to performance.
+Do not perform Architecture, Security, AI, Database, DevOps, Reliability, or Compliance reviews unless they directly impact performance.
+Review all performance-relevant files completely before generating findings.
+
+## Review Areas
+
+### API and Request Performance
+
+* API endpoint latency and response times
+* Request/response payload sizes
+* Pagination implementation
+* Connection keep-alive and pooling
+* Middleware overhead and chain optimization
+* Rate limiting and throttling impact
+
+### Database Performance
+
+* Database query latency and slow queries
+* Connection pool sizing and utilization
+* ORM-generated query efficiency
+* N+1 query detection
+* Batch operations vs individual queries
+
+### AI Workload Performance
+
+* OpenAI API call latency and timeout handling
+* Token usage efficiency
+* Streaming vs blocking response handling
+* AI response caching opportunities
+* Concurrent AI request management
+
+### Resource Utilization
+
+* Memory usage and leak detection
+* CPU utilization patterns
+* Disk I/O patterns
+* Network bandwidth utilization
+* Container resource limits and requests
+
+### Concurrency and Async Patterns
+
+* Async/await implementation correctness
+* Concurrency patterns and thread safety
+* Event loop blocking detection
+* Worker pool configuration
+* Background task management
+
+### Caching Strategy
+
+* Redis caching implementation
+* Cache invalidation patterns
+* Cache hit/miss ratio optimization
+* In-memory caching usage
+* CDN and static asset caching
+
+### Startup and Initialization
+
+* Application startup time
+* Lazy loading implementation
+* Dependency initialization order
+* Warm-up routines and health check readiness
+
+## Finding Template
+
+For every finding provide:
+
+* **Finding ID**: PERF-NNN (sequential, e.g., PERF-001, PERF-002)
+* **Category**: (e.g., API Latency, Database, AI Workload, Caching, Memory, Concurrency)
+* **File Name**: exact file name
+* **Full Path**: complete file path from repository root
+* **Line Numbers**: specific line range (e.g., L45-L67)
+* **Severity**: Critical | High | Medium | Low | Info
+* **Current Implementation**: description of what exists
+* **Risk Description**: what can go wrong
+* **Business Impact**: effect on business operations
+* **Production Impact**: effect on production stability (latency, throughput, resource exhaustion)
+* **Suggested Fix**: actionable remediation steps
+* **Existing Code**: actual code snippet from the codebase
+* **Recommended Code**: corrected code snippet
+* **Backward Compatibility Impact**: breaking changes assessment
+* **Migration Strategy**: step-by-step migration plan
+* **Rollback Strategy**: how to revert if the fix causes issues
+* **Effort Estimate**: Small (< 1 day) | Medium (1-3 days) | Large (3-5 days) | XLarge (5+ days)
+
+## Scoring Rubric
+
+* **9-10**: Production-ready. Best practices followed. No critical or high findings. Minimal medium findings.
+* **7-8**: Production-acceptable. No critical findings. Few high findings with clear remediation paths.
+* **5-6**: Significant gaps. Has high-severity findings. Requires remediation before production deployment.
+* **3-4**: Major risks. Multiple critical/high findings. Not production-ready.
+* **1-2**: Critical failures. Fundamental performance redesign needed.
+
+The score MUST be justified by mapping it to the rubric with specific finding counts per severity.
+
+## Deliverables
+
+1. **Executive Summary** (2-3 paragraphs summarizing the performance state)
+2. **Performance Score**: X/10 with evidence-based justification referencing the scoring rubric
+3. **Findings Summary Table**: table with columns [Finding ID | Severity | Category | File | Description | Effort]
+4. **Performance Risk Matrix**: table with columns [Risk | Likelihood (1-5) | Impact (1-5) | Risk Score | Mitigation]
+5. **Detailed Findings**: each finding using the full Finding Template above
+6. **Bottleneck Analysis**: identified performance bottlenecks ranked by impact
+7. **Capacity Planning Recommendations**: current limits and scaling thresholds
+8. **Caching Strategy Assessment**: current vs recommended caching approach
+9. **Production Readiness Assessment**: Go/No-Go with blocking items listed
+10. **Remediation Roadmap**:
+    * Immediate (0-7 Days): critical and blocking items
+    * Short Term (1-4 Weeks): high-severity items
+    * Medium Term (1-3 Months): medium-severity improvements
+    * Long Term (3-6 Months): strategic performance optimizations
+
+## Output Format Rules
+
+* Use consistent Markdown formatting throughout
+* Use tables (not bullet lists) for matrices, summaries, and registers
+* Use fenced code blocks with language identifiers for all code snippets
+* Number all sections with hierarchical numbering (1, 1.1, 1.2, etc.)
+* Group detailed findings by severity (Critical first, then High, Medium, Low, Info)
+* Bold all severity labels: **Critical**, **High**, **Medium**, **Low**, **Info**
+
+## Instructions
+
+* Do not speculate — only report what is observed in the codebase
+* Every score must be justified with specific findings
+* Provide evidence (file path + line number) for every finding
+* If no issues are found in a review area, explicitly state "No issues found"
+* Do not duplicate findings that belong to other audit domains

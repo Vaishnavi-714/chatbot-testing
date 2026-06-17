@@ -1,0 +1,20 @@
+# Canonical URLs for the new Technossus website (Azure Static Apps).
+# Keys are logical intent/page names; values are absolute URLs.
+# This file is consulted by formatter.py to validate source card links.
+routes:
+  homepage:             "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/"
+  about:                "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/about-us"
+  contact:              "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/contact-us"
+  careers:              "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/careers"
+  ai_studio:            "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/ai-studio"
+  insights:             "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/resources/insights"
+  case_studies:         "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/resources/case-studies"
+  ai_services:          "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/services/ai-led-business-transformation"
+  cloud_consulting:     "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/services/cloud-consulting-&-support"
+  data_analytics:       "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/services/data-intelligence-&-analytics"
+  digital_design:       "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/services/digital-experience-design"
+  product_engineering:  "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/services/product-engineering"
+  quality_engineering:  "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/services/quality-engineering"
+  financial_services:   "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/industries/financial-services"
+  healthcare:           "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/industries/healthcare"
+  hitech_saas:          "https://victorious-sea-0ad9c3c0f.7.azurestaticapps.net/industries/hitech-saas"

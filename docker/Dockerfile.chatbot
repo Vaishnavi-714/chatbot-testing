@@ -1,0 +1,32 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y \
+    build-essential curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Pre-download the reranker (cross-encoder) weights at build time so the
+# container never fetches them at runtime. Previously this download ran
+# inside the app's startup lifespan with no timeout, and on a cold
+# container (no cached weights, slow/blocked egress to huggingface.co) it
+# could exceed Azure's 300s container start limit, causing the instance
+# to be marked unhealthy and stopped before it ever served a request.
+RUN python -c "from sentence_transformers import CrossEncoder; CrossEncoder('cross-encoder/ms-marco-MiniLM-L-6-v2')"
+
+COPY chatbot/ ./chatbot/
+COPY config/ ./config/
+
+RUN mkdir -p data/vectorstore data/crawled
+
+ENV PYTHONPATH=/app
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8000/api/v1/health || exit 1
+
+CMD ["uvicorn", "chatbot.main:app", "--host", "0.0.0.0", "--port", "8000"]

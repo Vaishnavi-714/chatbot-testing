@@ -1,0 +1,330 @@
+# ============================================================
+# Techno-AI Chatbot API — Continuous Integration (CI) Pipeline
+# Target: Azure App Service (Linux, Python 3.11)
+#
+# Runs on every PR and on every push to main/develop.
+# Stages:
+#   1. Validate — ruff lint + pytest (with coverage)
+#   2. Package  — produce a zip artifact ready for App Service
+#                 (main/develop pushes only; PRs skip this stage)
+# ============================================================
+
+trigger:
+  branches:
+    include:
+      - main
+      - Crawler-changes
+  paths:
+    exclude:
+      - "**/*.md"
+      - docs/**
+
+pr:
+  branches:
+    include:
+      - main
+      - develop
+
+variables:
+  - name: pythonVersion
+    value: "3.11"
+  - name: artifactName
+    value: "technoai-api"
+
+pool:
+  vmImage: ubuntu-latest
+
+stages:
+  # ----------------------------------------------------------
+  # Stage 1: Validate (ruff lint + pytest). Runs on PRs and pushes.
+  # Lint and test run as parallel jobs — ruff needs no project
+  # deps (~5 s), while pytest installs the full stack (~3 min).
+  # ----------------------------------------------------------
+  - stage: Validate
+    displayName: "Lint & Test"
+    jobs:
+      # ---- Fast lint job (no project deps) ----
+      - job: lint
+        displayName: "Ruff lint"
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: UsePythonVersion@0
+            displayName: "Use Python $(pythonVersion)"
+            inputs:
+              versionSpec: "$(pythonVersion)"
+
+          - task: Cache@2
+            displayName: "Cache ruff"
+            inputs:
+              key: 'ruff | "$(Agent.OS)"'
+              path: $(Pipeline.Workspace)/.ruff-cache
+
+          - script: |
+              pip install --cache-dir $(Pipeline.Workspace)/.ruff-cache ruff
+              ruff check chatbot crawler
+            displayName: "Ruff lint"
+
+      # ---- Test job (needs full deps) ----
+      - job: test
+        displayName: "Pytest"
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: UsePythonVersion@0
+            displayName: "Use Python $(pythonVersion)"
+            inputs:
+              versionSpec: "$(pythonVersion)"
+
+          - task: Cache@2
+            displayName: "Cache pip"
+            inputs:
+              key: 'pip | "$(Agent.OS)" | requirements.txt | requirements-dev.txt'
+              restoreKeys: |
+                pip | "$(Agent.OS)"
+              path: $(Pipeline.Workspace)/.pip-cache
+
+          - script: |
+              python -m pip install --upgrade pip
+              pip install --cache-dir $(Pipeline.Workspace)/.pip-cache -r requirements-dev.txt
+            displayName: "Install dependencies"
+
+          - script: |
+              set -e
+              python - <<'PY'
+              import torch, sys
+              expected = "2.6.0"
+              actual = torch.__version__.split("+")[0]
+              print(f"torch installed: {torch.__version__}")
+              if actual != expected:
+                  print(f"::error::Expected torch {expected}, got {actual}")
+                  sys.exit(1)
+              PY
+            displayName: "Verify torch==2.6.0 installed"
+
+          - script: |
+              pytest \
+                --junitxml=TestResults/junit.xml \
+                --cov=chatbot --cov=crawler \
+                --cov-report=xml:TestResults/coverage.xml \
+                --cov-report=html:TestResults/htmlcov
+            displayName: "Run pytest"
+            env:
+              PYTHONPATH: $(Build.SourcesDirectory)
+
+          - task: PublishTestResults@2
+            displayName: "Publish test results"
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: "JUnit"
+              testResultsFiles: "TestResults/junit.xml"
+              failTaskOnFailedTests: true
+
+          - task: PublishCodeCoverageResults@2
+            displayName: "Publish code coverage"
+            condition: succeededOrFailed()
+            inputs:
+              summaryFileLocation: "TestResults/coverage.xml"
+
+  # ----------------------------------------------------------
+  # Stage 2: Package the app as a zip artifact for App Service.
+  # Only runs on direct pushes to main/develop (not PRs).
+  # ----------------------------------------------------------
+  - stage: Package
+    displayName: "Package App Service Artifact"
+    dependsOn: Validate
+    condition: |
+      and(
+        succeeded(),
+        in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/Crawler-changes'),
+        ne(variables['Build.Reason'], 'PullRequest')
+      )
+    jobs:
+      - job: package_app
+        displayName: "Zip + publish artifact"
+        steps:
+          - checkout: self
+            fetchDepth: 1
+
+          - task: UsePythonVersion@0
+            displayName: "Use Python $(pythonVersion)"
+            inputs:
+              versionSpec: "$(pythonVersion)"
+
+          - task: Cache@2
+            displayName: "Cache pip wheels"
+            inputs:
+              key: 'pip-pkg | "$(Agent.OS)" | requirements-api.txt'
+              restoreKeys: |
+                pip-pkg | "$(Agent.OS)"
+              path: $(Pipeline.Workspace)/.pip-cache
+
+          - task: Cache@2
+            displayName: "Cache .python_packages"
+            inputs:
+              key: 'pypkg | "$(Agent.OS)" | requirements-api.txt'
+              path: $(Build.BinariesDirectory)/app/.python_packages
+
+          - task: Cache@2
+            displayName: "Cache Playwright Chromium browser"
+            inputs:
+              key: 'playwright-chromium | "$(Agent.OS)" | "playwright==1.44.0"'
+              path: $(Build.BinariesDirectory)/app/.playwright-browsers
+
+          - task: Cache@2
+            displayName: "Cache Chromium OS shared-library deps"
+            inputs:
+              key: 'chromium-deps | "$(Agent.OS)" | "v1"'
+              path: $(Build.BinariesDirectory)/app/.chromium-deps
+
+          # Pre-install dependencies so the deployment zip is ready-to-run.
+          # This avoids the unreliable Oryx remote build on App Service
+          # (uv index conflicts, pip shebang mismatches, SCM timeouts).
+          # Both CI agents and App Service are Linux x86_64 so binary
+          # wheels are compatible.
+          #
+          # Uses requirements-api.txt (subset of requirements.txt) which
+          # excludes torch, sentence-transformers, and scikit-learn — saving
+          # ~350 MB. Playwright IS included so the crawler can render
+          # JS-heavy Next.js pages on Azure exactly as it does locally.
+          # The Chromium browser binary is bundled into .playwright-browsers/
+          # inside the zip. NOTE: Azure App Service's Python 3.11 image does
+          # NOT reliably ship Chromium's required OS-level shared libs —
+          # production hit "libgobject-2.0.so.0: cannot open shared object
+          # file" (see startup.sh). Below we best-effort stage those libs at
+          # *build* time too (via apt-get download + dpkg -x, no install
+          # needed) so startup.sh can point LD_LIBRARY_PATH at a bundled
+          # copy instead of depending solely on a possibly-unwritable/
+          # unreliable runtime apt-get install on the App Service instance.
+          # The full requirements.txt is still used for CI tests.
+
+          - script: |
+              set -e
+              python -m pip install --upgrade pip
+              STAGE="$(Build.BinariesDirectory)/app"
+              mkdir -p "$STAGE"
+              PKG="$STAGE/.python_packages/lib/site-packages"
+
+              # ── pip packages ──────────────────────────────────────────────
+              # Cache@2 restores directly into $PKG on a cache hit
+              # (key: pypkg | OS | requirements-api.txt). On a miss $PKG is
+              # absent; pip install populates it and Cache@2 saves it for the
+              # next run. This eliminates the intermediate CACHE_PKG → $PKG
+              # copy that previously cost 30-60 s on every build.
+              if [ -d "$PKG" ] && [ -n "$(ls -A "$PKG" 2>/dev/null)" ]; then
+                echo "Cache hit — pip packages already in place"
+              else
+                echo "Cache miss — running pip install"
+                mkdir -p "$PKG"
+                pip install -r requirements-api.txt --target "$PKG" --cache-dir $(Pipeline.Workspace)/.pip-cache
+              fi
+
+              # ── Playwright Chromium browser binary ────────────────────────
+              # playwright is installed with --target into $PKG (not the system
+              # Python), so `python -m playwright` would fail. Install it into
+              # the system Python too — only needed here to download Chromium.
+              pip install playwright==1.44.0 --cache-dir $(Pipeline.Workspace)/.pip-cache -q
+
+              # Cache@2 restores directly into $BROWSER_DEST on a cache hit.
+              # On a miss, download Chromium in-place and Cache@2 saves it.
+              # Eliminates the ~200 MB BROWSER_CACHE → BROWSER_DEST copy.
+              BROWSER_DEST="$STAGE/.playwright-browsers"
+              if [ -d "$BROWSER_DEST" ] && [ -n "$(ls -A "$BROWSER_DEST" 2>/dev/null)" ]; then
+                echo "Playwright browser cache hit — already in place"
+              else
+                echo "Playwright browser cache miss — downloading Chromium"
+                mkdir -p "$BROWSER_DEST"
+                PLAYWRIGHT_BROWSERS_PATH="$BROWSER_DEST" \
+                  python -m playwright install chromium
+              fi
+              echo "Chromium bundled: $(du -sh "$BROWSER_DEST")"
+
+              # ── Chromium OS-level shared library deps (deterministic) ──────
+              # Best-effort: download the .deb packages (no install, no root
+              # needed beyond apt-get's own cache) and extract their contents
+              # into the deploy zip. startup.sh prepends the resulting lib
+              # dir to LD_LIBRARY_PATH before checking whether Chromium can
+              # launch, so this works even if the App Service instance's own
+              # runtime apt-get is unavailable or unwritable. If this CI
+              # agent doesn't have apt-get (e.g. non-Debian self-hosted
+              # agent) or download fails, we warn and continue — startup.sh's
+              # runtime apt-get install remains as a fallback either way.
+              DEPS_DEST="$STAGE/.chromium-deps"
+              if [ -d "$DEPS_DEST/extracted" ] && [ -n "$(ls -A "$DEPS_DEST/extracted" 2>/dev/null)" ]; then
+                echo "Chromium deps cache hit — already staged"
+              elif command -v apt-get >/dev/null 2>&1; then
+                echo "Staging Chromium shared-library deps for bundling..."
+                mkdir -p "$DEPS_DEST/download" "$DEPS_DEST/extracted"
+                if apt-get update -qq && \
+                   ( cd "$DEPS_DEST/download" && apt-get download -qq \
+                     libglib2.0-0 libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libcups2 \
+                     libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+                     libgbm1 libasound2 libpango-1.0-0 libcairo2 libpangocairo-1.0-0 \
+                     libx11-6 libxext6 ); then
+                  for deb in "$DEPS_DEST"/download/*.deb; do
+                    dpkg -x "$deb" "$DEPS_DEST/extracted" 2>/dev/null || true
+                  done
+                  rm -rf "$DEPS_DEST/download"
+                  echo "Chromium deps staged: $(du -sh "$DEPS_DEST/extracted" 2>/dev/null || echo 'none')"
+                else
+                  echo "WARNING: apt-get download failed — Chromium deps not bundled; relying on runtime apt-get in startup.sh"
+                  rm -rf "$DEPS_DEST"
+                fi
+              else
+                echo "WARNING: apt-get not available on this agent — Chromium deps not bundled; relying on runtime apt-get in startup.sh"
+              fi
+
+              # ── Application code ──────────────────────────────────────────
+              # Always re-copy fresh app code. Remove stale dirs first so
+              # deleted files don't linger on self-hosted agents between builds.
+              rm -rf "$STAGE/chatbot" "$STAGE/admins" "$STAGE/crawler" "$STAGE/config"
+              rm -f  "$STAGE/requirements.txt" "$STAGE/startup.sh" "$STAGE/BUILD_INFO.txt"
+              cp -r chatbot          "$STAGE/"
+              cp -r admins           "$STAGE/"
+              cp -r crawler          "$STAGE/"
+              cp -r config           "$STAGE/"
+              cp    requirements.txt "$STAGE/"
+              cp    startup.sh       "$STAGE/"
+              # Ensure LF line endings (Windows git may check out CRLF)
+              sed -i 's/\r$//' "$STAGE/startup.sh"
+
+              # ── Prune dead weight from installed packages ──────────────────
+              find "$STAGE/chatbot" -type d -name tests   -exec rm -rf {} +
+              find "$STAGE/crawler" -type d -name tests   -exec rm -rf {} +
+              find "$STAGE" -type d -name __pycache__ -exec rm -rf {} +
+              find "$STAGE" -type f -name "*.pyc"     -delete
+              find "$PKG" -type d \( -name tests -o -name test -o -name testing \) -exec rm -rf {} + 2>/dev/null || true
+              find "$PKG" -type d -name include -exec rm -rf {} + 2>/dev/null || true
+              find "$PKG" -type f \( -name "*.c" -o -name "*.h" -o -name "*.pxd" \) -delete 2>/dev/null || true
+              find "$PKG" -type f -name "*.so" -exec strip --strip-unneeded {} + 2>/dev/null || true
+
+              # Stamp file so we can trace which build is running on the App Service.
+              cat > "$STAGE/BUILD_INFO.txt" <<EOF
+              BuildId: $(Build.BuildId)
+              Commit:  $(Build.SourceVersion)
+              Branch:  $(Build.SourceBranchName)
+              Built:   $(date -u +'%Y-%m-%dT%H:%M:%SZ')
+              EOF
+
+              # Report final size
+              echo "Staged package size:"
+              du -sh "$STAGE" "$PKG" "$BROWSER_DEST"
+            displayName: "Install deps, bundle Playwright & stage app files"
+
+          - task: ArchiveFiles@2
+            displayName: "Create deployment zip"
+            inputs:
+              rootFolderOrFile: "$(Build.BinariesDirectory)/app"
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: "$(Build.ArtifactStagingDirectory)/$(artifactName).zip"
+              replaceExistingArchive: true
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Publish artifact ($(artifactName))"
+            inputs:
+              targetPath: "$(Build.ArtifactStagingDirectory)/$(artifactName).zip"
+              artifact: "$(artifactName)"
+              publishLocation: "pipeline"
