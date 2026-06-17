@@ -1,12 +1,11 @@
 # ============================================================
 # Techno-AI Chatbot API — Continuous Deployment (CD) Pipeline
-# Target: Azure App Service "technossus-website-bot-api"
+# Target: Azure App Service "technoai-chatbot-vr"
 #
 # Triggered automatically when the CI pipeline completes
-# successfully on main or develop.
+# successfully on main or Crawler-changes-clean.
 # Stages:
-#   1. Staging — deploys to the Staging App Service.
-#   2. Production — deploys to the Production App Service (after Staging succeeds).
+#   1. Deploy — deploys to the single App Service (personal trial deployment).
 # ============================================================
 
 trigger: none  # CD is not triggered by code commits directly.
@@ -14,22 +13,20 @@ trigger: none  # CD is not triggered by code commits directly.
 resources:
   pipelines:
     - pipeline: ci
-      source: "Technossus-WebsiteV2-API1.0 - CI"
+      source: "TechnoAI-Chatbot-CI"
       trigger:
         branches:
           include:
             - main
-            - Crawler-changes
+            - Crawler-changes-clean
 
 variables:
   - name: artifactName
     value: "technoai-api"
   - name: azureServiceConnection
-    value: "Technossus-Azure-ServiceConnection"
-  - name: appNameStaging
-    value: "technossus-website-bot-api"
-  - name: appNameProd
-    value: "technossus-website-bot-api-prod"
+    value: "TechnoAI-Azure-Connection"
+  - name: appName
+    value: "technoai-chatbot-vr"
   - name: resourceGroup
     value: "RG-Technossus-WebV2"
   - name: startupCommand
@@ -40,153 +37,14 @@ pool:
 
 stages:
   # ----------------------------------------------------------
-  # Stage 1: Deploy to Staging
+  # Stage 1: Deploy
   # ----------------------------------------------------------
-  - stage: Staging
-    displayName: "Deploy to Staging"
-    variables:
-      appName: ${{ variables.appNameStaging }}
+  - stage: Deploy
+    displayName: "Deploy to App Service"
     jobs:
-      - deployment: deploy_staging
-        displayName: "Deploy to Staging"
-        environment: APIV3-Production
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - download: ci
-                  artifact: $(artifactName)
-
-                # Step 1: Clean stale keys from Azure control plane (ARM — unaffected by app state)
-                - task: AzureCLI@2
-                  displayName: "Clean stale app settings"
-                  inputs:
-                    azureSubscription: "$(azureServiceConnection)"
-                    scriptType: bash
-                    scriptLocation: inlineScript
-                    inlineScript: |
-                      set -e
-                      for key in PRE_BUILD_COMMAND ORYX_LOG_LEVEL SCM_COMMAND_IDLE_TIMEOUT; do
-                        az webapp config appsettings delete \
-                          --name $(appName) \
-                          --resource-group $(resourceGroup) \
-                          --setting-names "$key" 2>/dev/null || true
-                      done
-
-                # Step 2: Apply fresh app settings via ARM (unaffected by app state)
-                - task: AzureAppServiceSettings@1
-                  displayName: "Apply app settings"
-                  inputs:
-                    azureSubscription: "$(azureServiceConnection)"
-                    appName: "$(appName)"
-                    resourceGroupName: "$(resourceGroup)"
-                    appSettings: |
-                      [
-                        { "name": "SCM_DO_BUILD_DURING_DEPLOYMENT",      "value": "0",          "slotSetting": false },
-                        { "name": "WEBSITES_CONTAINER_START_TIME_LIMIT", "value": "300",        "slotSetting": false },
-                        { "name": "ENABLE_ORYX_BUILD",                   "value": "false",      "slotSetting": false },
-                        { "name": "WEBSITES_PORT",                       "value": "8000",       "slotSetting": false },
-                        { "name": "WEBSITE_RUN_FROM_PACKAGE",            "value": "1",          "slotSetting": false },
-                        { "name": "APP_ENVIRONMENT",                     "value": "staging",    "slotSetting": false },
-                        { "name": "APP_LOG_LEVEL",                       "value": "INFO",       "slotSetting": false },
-                        { "name": "PYTHONPATH",                          "value": "/home/site/wwwroot/.python_packages/lib/site-packages:/home/site/wwwroot", "slotSetting": false },
-                        { "name": "PLAYWRIGHT_BROWSERS_PATH",            "value": "/home/site/wwwroot/.playwright-browsers", "slotSetting": false },
-                        { "name": "UPLOADS_DIR",                         "value": "/home/uploads",       "slotSetting": false },
-                        { "name": "CRAWLER_OUTPUT_DIR",                  "value": "/home/data/crawled", "slotSetting": false },
-                        { "name": "GUNICORN_WORKERS",                    "value": "4",                  "slotSetting": false }
-                      ]
-
-                # Step 3: Zip deploy — WEBSITE_RUN_FROM_PACKAGE=1 mounts the zip atomically,
-                #          no file extraction, no file-lock races, app restarts automatically
-                - task: AzureWebApp@1
-                  displayName: "Deploy zip to App Service"
-                  inputs:
-                    azureSubscription: "$(azureServiceConnection)"
-                    appType: "webAppLinux"
-                    appName: "$(appName)"
-                    resourceGroupName: "$(resourceGroup)"
-                    package: "$(Pipeline.Workspace)/ci/$(artifactName)/$(artifactName).zip"
-                    runtimeStack: "PYTHON|3.11"
-                    startUpCommand: "$(startupCommand)"
-                    deploymentMethod: "runFromPackage"
-
-                # Step 4: Smoke test — 90s warm-up then liveness + readiness probes
-                - task: AzureCLI@2
-                  displayName: "Smoke test /health"
-                  inputs:
-                    azureSubscription: "$(azureServiceConnection)"
-                    scriptType: bash
-                    scriptLocation: inlineScript
-                    inlineScript: |
-                      set -e
-                      HOSTNAME=$(az webapp show \
-                        --name $(appName) \
-                        --resource-group $(resourceGroup) \
-                        --query "defaultHostName" -o tsv)
-                      HEALTH_URL="https://${HOSTNAME}/api/v1/health"
-                      READY_URL="https://${HOSTNAME}/api/v1/health/ready"
-                      echo "Liveness URL : $HEALTH_URL"
-                      echo "Readiness URL: $READY_URL"
-
-                      echo "Waiting 90s for App Service to restart..."
-                      sleep 90
-
-                      echo "--- Phase 1: liveness probe ---"
-                      LIVENESS_OK=0
-                      for i in $(seq 1 6); do
-                        HTTP_CODE=$(curl -o /tmp/health_liveness.json -w "%{http_code}" \
-                          -sS --max-time 10 "$HEALTH_URL" 2>/tmp/health_err.txt || echo "000")
-                        if [ "$HTTP_CODE" = "200" ]; then
-                          echo "Liveness OK (attempt $i): $(cat /tmp/health_liveness.json)"
-                          LIVENESS_OK=1
-                          break
-                        fi
-                        echo "Attempt $i/6: HTTP $HTTP_CODE — $(cat /tmp/health_liveness.json 2>/dev/null || cat /tmp/health_err.txt)"
-                        [ "$i" -lt 6 ] && sleep 15
-                      done
-                      if [ "$LIVENESS_OK" = "0" ]; then
-                        echo "=== Liveness probe FAILED after all attempts ==="
-                        az webapp log tail --name $(appName) --resource-group $(resourceGroup) --timeout 15 2>/dev/null || true
-                        exit 1
-                      fi
-
-                      echo "--- Phase 2: readiness probe ---"
-                      for i in $(seq 1 12); do
-                        HTTP_CODE=$(curl -o /tmp/health_ready.json -w "%{http_code}" \
-                          -sS --max-time 10 "$READY_URL" 2>/tmp/health_err.txt || echo "000")
-                        if [ "$HTTP_CODE" = "200" ]; then
-                          echo "Readiness OK (attempt $i): $(cat /tmp/health_ready.json)"
-                          exit 0
-                        fi
-                        BODY=$(cat /tmp/health_ready.json 2>/dev/null || cat /tmp/health_err.txt)
-                        echo "Attempt $i/12: HTTP $HTTP_CODE — $BODY"
-                        sleep 20
-                      done
-
-                      echo ""
-                      echo "=== Smoke test FAILED after all attempts ==="
-                      echo "Last liveness response : $(cat /tmp/health_liveness.json 2>/dev/null)"
-                      echo "Last readiness response: $(cat /tmp/health_ready.json 2>/dev/null)"
-                      echo ""
-                      echo "=== Streaming recent App Service logs ==="
-                      az webapp log tail \
-                        --name $(appName) \
-                        --resource-group $(resourceGroup) \
-                        --timeout 15 2>/dev/null || true
-                      exit 1
-
-  # ----------------------------------------------------------
-  # Stage 2: Deploy to Production
-  # ----------------------------------------------------------
-  - stage: Production
-    displayName: "Deploy to Production"
-    dependsOn: Staging
-    variables:
-      appName: ${{ variables.appNameProd }}
-    jobs:
-      - deployment: deploy_prod
-        displayName: "Deploy to Production"
-        environment: API-Production
+      - deployment: deploy
+        displayName: "Deploy to App Service"
+        environment: Production
         strategy:
           runOnce:
             deploy:

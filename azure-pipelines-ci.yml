@@ -13,7 +13,7 @@ trigger:
   branches:
     include:
       - main
-      - Crawler-changes
+      - Crawler-changes-clean
   paths:
     exclude:
       - "**/*.md"
@@ -138,7 +138,7 @@ stages:
     condition: |
       and(
         succeeded(),
-        in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/Crawler-changes'),
+        in(variables['Build.SourceBranch'], 'refs/heads/main', 'refs/heads/Crawler-changes-clean'),
         ne(variables['Build.Reason'], 'PullRequest')
       )
     jobs:
